@@ -4,5 +4,17 @@ sources:
   - name: postgres_public
     database: postgres
     schema: public
+    description: "Raw Pipedrive CRM Data replicated in local Postgres instance"
     tables:
       - name: activity
+        description: "Pipedrive activities capturing all interactions (calls, meetings) linked to deals and users, including due dates and completion status"
+      - name: activity_types
+        description: "Lookup table for Pipedrive activities mapping activity id to activity name, type and active status"
+      - name: deal_changes
+        description: "Change log for Pipedrive deals"
+      - name: fields
+        description: "Metadata for standard Pipedrive fields"
+      - name: stages
+        description: "Definition of Pipedrive pipeline stages, mapping each stage ID to a stage name used in the sales funnel"
+      - name: users
+        description: "Pipedrive User Directory"
