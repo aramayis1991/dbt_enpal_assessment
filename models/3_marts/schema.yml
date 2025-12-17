@@ -1,0 +1,32 @@
+version: 2
+
+models:
+  - name: fct_deals
+    description: "A comprehensive table for deal-level analysis, including duration and status."
+    columns:
+      - name: deal_id
+        description: "The unique identifier for the deal."
+        tests:
+          - unique
+          - not_null
+      - name: deal_status
+        description: "The current categorization of the deal."
+        tests:
+          - accepted_values:
+              values: ['Lost', 'Won', 'Open']
+
+  - name: rep_sales_funnel_monthly
+    description: "The final reporting model showing monthly deal counts per funnel step."
+    columns:
+      - name: month
+        description: "The first day of the month for the reporting period."
+        tests:
+          - not_null
+      - name: funnel_step
+        description: "The numeric order of the stage in the sales funnel."
+        tests:
+          - not_null
+      - name: deals_count
+        description: "The number of unique deals that entered this stage during the month."
+        tests:
+          - not_null
