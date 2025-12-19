@@ -1,0 +1,18 @@
+# dbt
+profiles.yml
+.user.yml
+logs/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# OS
+.DS_Store
+
+# IDE
+.vscode/
+
+# Docker
+*.env
