@@ -1,0 +1,33 @@
+version: 1
+
+models:
+  - name: stg_pipedrive_users
+    columns:
+      - name: user_id
+        tests: [not_null, unique]
+
+  - name: stg_pipedrive_stages
+    columns:
+      - name: stage_id
+        tests: [not_null, unique]
+
+  - name: stg_pipedrive_activity
+    columns:
+      - name: activity_id
+        tests: [not_null, unique]
+      - name: deal_id
+        tests: [not_null]
+
+  - name: stg_pipedrive_activity_types
+    columns:
+      - name: activity_type_key
+        tests: [not_null, unique]
+
+  - name: stg_pipedrive_deal_changes
+    columns:
+      - name: deal_id
+        tests: [not_null]
+      - name: change_at
+        tests: [not_null]
+      - name: changed_field_key
+        tests: [not_null]
