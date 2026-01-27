@@ -1,0 +1,42 @@
+version: 1
+
+models:
+  - name: dim_stage
+    description: "Stage dimension (CRM funnel stages). stage_order is used for correct funnel sorting."
+    columns:
+      - name: stage_id
+        tests: [not_null, unique]
+      - name: stage_name
+        tests: [not_null]
+      - name: stage_order
+        tests: [not_null]
+
+  - name: dim_user
+    description: "CRM user dimension (owners/assignees)."
+    columns:
+      - name: user_id
+        tests: [not_null, unique]
+      - name: user_name
+        tests: [not_null]
+
+  - name: dim_activity_type
+    description: "Activity type dimension. activity_type_key is the join key to activities."
+    columns:
+      - name: activity_type_key
+        tests: [not_null, unique]
+      - name: activity_type_name
+        tests: [not_null]
+
+  - name: dim_lost_reason
+    description: "Lost reason lookup, parsed from Pipedrive fields options for field_key='lost_reason'."
+    columns:
+      - name: lost_reason_id
+        tests: [not_null, unique]
+      - name: lost_reason_label
+        tests: [not_null]
+
+  - name: dim_date
+    description: "Calendar date dimension for consistent time-based reporting."
+    columns:
+      - name: date_day
+        tests: [not_null, unique]
