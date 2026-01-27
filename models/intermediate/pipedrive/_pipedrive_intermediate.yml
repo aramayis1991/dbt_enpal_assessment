@@ -93,3 +93,6 @@ models:
         tests: [not_null, unique]
       - name: created_at
         tests: [not_null]
+tests:
+      - no_overlapping_stage_windows
+      - valid_stage_window_order   

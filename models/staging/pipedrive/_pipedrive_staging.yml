@@ -1,4 +1,4 @@
-version: 1
+version: 2
 
 models:
   - name: stg_pipedrive_users
@@ -13,8 +13,10 @@ models:
 
   - name: stg_pipedrive_activity
     columns:
-      - name: activity_id
+      - name: activity_sk
         tests: [not_null, unique]
+      - name: activity_id
+        tests: [not_null]
       - name: deal_id
         tests: [not_null]
 

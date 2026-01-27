@@ -1,7 +1,8 @@
 {{ config(materialized='table') }}
 
 select
-  a.activity_id,
+  a.activity_sk,                -- primary key
+  a.activity_id,                -- business id (may not be unique)
   a.deal_id,
   a.assigned_to_user_id,
   a.activity_type_key,
