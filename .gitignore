@@ -7,6 +7,7 @@ venv/
 __pycache__
 .tox/
 /.pytest_cache/
+.users.yml
 
 
 # Ignore all directories that start with 'env-' and can have any name after
