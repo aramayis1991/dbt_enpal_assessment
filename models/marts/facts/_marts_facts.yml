@@ -1,0 +1,62 @@
+version: 2
+
+models:
+  - name: fct_activity
+    description: "Activity fact table. Grain: one row per activity_sk."
+    columns:
+      - name: activity_sk
+        tests: [not_null, unique]
+
+      - name: deal_id
+        tests: [not_null]
+
+      - name: assigned_to_user_id
+        tests:
+          - relationships:
+              to: ref('dim_user')
+              field: user_id
+
+      - name: activity_type_key
+        tests:
+          - relationships:
+              to: ref('dim_activity_type')
+              field: activity_type_key
+
+  - name: fct_deal_stage_history
+    description: "Deal stage history fact (SCD2 windows). Grain: one row per deal per stage window."
+    columns:
+      - name: deal_id
+        tests: [not_null]
+
+      - name: stage_id
+        tests:
+          - relationships:
+              to: ref('dim_stage')
+              field: stage_id
+
+  - name: fct_deal_daily_snapshot
+    description: "Daily snapshot of deal stage membership. Grain: one row per deal per day (for days with stage membership)."
+    columns:
+      - name: date_day
+        tests:
+          - relationships:
+              to: ref('dim_date')
+              field: date_day
+
+      - name: stage_id
+        tests:
+          - relationships:
+              to: ref('dim_stage')
+              field: stage_id
+
+  - name: fct_deal_monthly_funnel
+    description: "Monthly funnel metrics (created, entered_stage, in_stage_eom). Grain: month x kpi_name x funnel_step."
+    columns:
+      - name: month
+        tests: [not_null]
+      - name: kpi_name
+        tests: [not_null]
+      - name: funnel_step
+        tests: [not_null]
+      - name: deals_count
+        tests: [not_null]
