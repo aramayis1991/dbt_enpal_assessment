@@ -1,0 +1,106 @@
+version: 2
+
+models:
+- name: int_deal_lifecycle
+  description: |
+      Complete deal lifecycle tracking including creation, current state,
+      and key lifecycle metrics. One row per deal with aggregated information.
+  columns:
+      - name: deal_id
+        description: "Unique deal identifier"
+        tests:
+          - not_null
+      
+      - name: created_at
+        description: "When deal was first created"
+        tests:
+          - not_null
+      
+      - name: created_month
+        description: "Month when deal was created"
+      
+      - name: current_stage_id
+        description: "Most recent stage for this deal"
+      
+      - name: is_lost
+        description: "Boolean flag indicating if deal is lost"
+      
+      - name: days_in_pipeline
+        description: "Number of days deal has been in pipeline"
+
+- name: int_deal_stage_history
+  description: |
+    Historical stage transitions with first-entry logic.
+    Tracks first time each deal entered each stage (used for funnel counting).
+    Prevents double-counting when deals move backward in funnel.
+  columns:
+    - name: deal_id
+      description: "Unique deal identifier"
+      tests:
+        - not_null
+    
+    - name: stage_id
+      description: "Stage identifier"
+      tests:
+        - not_null
+    
+    - name: stage_name
+      description: "Stage name"
+    
+    - name: first_entry_time
+      description: "First time deal entered this stage"
+      tests:
+        - not_null
+    
+    - name: first_entry_month
+      description: "Month when deal first entered this stage"
+      tests:
+        - not_null
+    
+    - name: funnel_step_number
+      description: "Numeric funnel step (1-9)"
+  
+  tests:
+    - dbt_utils.unique_combination_of_columns:
+        arguments:
+          combination_of_columns:
+            - deal_id
+            - stage_id
+
+- name: int_activity_by_deal
+  description: |
+    Activity aggregations by deal to identify completed sub-funnel steps.
+    Includes Sales Call 1 and Sales Call 2 metrics for funnel sub-steps.
+  columns:
+    - name: deal_id
+      description: "Unique deal identifier"
+      tests:
+        - unique
+        - not_null
+    
+    - name: sales_call_1_first_timestamp
+      description: "First Sales Call 1 (meeting) timestamp"
+    
+    - name: sales_call_1_first_month
+      description: "Month of first Sales Call 1"
+    
+    - name: sales_call_1_count
+      description: "Total number of Sales Call 1 activities"
+    
+    - name: sales_call_2_first_timestamp
+      description: "First Sales Call 2 (sc_2) timestamp"
+    
+    - name: sales_call_2_first_month
+      description: "Month of first Sales Call 2"
+    
+    - name: sales_call_2_count
+      description: "Total number of Sales Call 2 activities"
+    
+    - name: has_sales_call_1
+      description: "Boolean flag for Sales Call 1 completion"
+    
+    - name: has_sales_call_2
+      description: "Boolean flag for Sales Call 2 completion"
+    
+    - name: total_activities
+      description: "Total completed activities across all types"

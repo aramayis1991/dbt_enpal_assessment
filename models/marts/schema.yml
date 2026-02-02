@@ -1,0 +1,71 @@
+version: 2
+
+models:
+  - name: rep_sales_funnel_monthly
+    description: |
+      Monthly sales funnel report showing deal progression through 11 KPIs:
+      - 9 main stage-based steps (1.0 - 9.0)
+      - 2 activity-based sub-steps (2.1, 3.1)
+      
+      Each row represents the count of distinct deals that entered a specific
+      funnel step in a given month. Uses first-entry logic to avoid double-counting.
+      
+      Funnel Steps:
+      1.0 - Lead Generation
+      2.0 - Qualified Lead
+      2.1 - Sales Call 1 (sub-step)
+      3.0 - Needs Assessment
+      3.1 - Sales Call 2 (sub-step)
+      4.0 - Proposal/Quote Preparation
+      5.0 - Negotiation
+      6.0 - Closing
+      7.0 - Implementation/Onboarding
+      8.0 - Follow-up/Customer Success
+      9.0 - Renewal/Expansion
+    
+    columns:
+      - name: month
+        description: "Month when deal entered this funnel step"
+        tests:
+          - not_null
+      
+      - name: kpi_name
+        description: "Name of the funnel step KPI"
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - 'Lead Generation'
+                  - 'Qualified Lead'
+                  - 'Sales Call 1'
+                  - 'Needs Assessment'
+                  - 'Sales Call 2'
+                  - 'Proposal/Quote Preparation'
+                  - 'Negotiation'
+                  - 'Closing'
+                  - 'Implementation/Onboarding'
+                  - 'Follow-up/Customer Success'
+                  - 'Renewal/Expansion'
+      
+      - name: funnel_step
+        description: "Hierarchical step number"
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1.0, 2.0, 2.1, 3.0, 3.1, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0]
+      
+      - name: deals_count
+        description: "Number of distinct deals entering this step in this month"
+        tests:
+          - not_null
+    
+    tests:
+      # Ensuring unique combination of month, kpi_name, and funnel_step
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - month
+              - kpi_name
+              - funnel_step

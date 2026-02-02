@@ -1,0 +1,1 @@
+{{ test_not_null(column_name="changed_field_key", model=get_where_subquery(source('pipedrive_raw', 'deal_changes'))) }}

@@ -1,0 +1,1 @@
+{{ test_unique(column_name="id", model=get_where_subquery(source('pipedrive_raw', 'activity_types'))) }}

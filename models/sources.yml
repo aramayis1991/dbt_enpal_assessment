@@ -1,8 +1,116 @@
 version: 2
 
 sources:
-  - name: postgres_public
+  - name: pipedrive_raw
+    description: Raw Pipedrive CRM data extracted from source system
     database: postgres
     schema: public
+    
     tables:
+      - name: deal_changes
+        description: |
+          Tracks all changes to deals including creation, stage transitions,
+          owner changes, and lost reasons. This is the core table for tracking
+          deal lifecycle and funnel progression.
+        columns:
+          - name: deal_id
+            description: Unique identifier for the deal
+            tests:
+              - not_null
+          - name: change_time
+            description: Timestamp when the change occurred
+            tests:
+              - not_null
+          - name: changed_field_key
+            description: |
+              Key indicating which field was changed
+              Values: add_time, stage_id, user_id, lost_reason
+            tests:
+              - not_null
+              - accepted_values:
+                  arguments:
+                    values: ['add_time', 'stage_id', 'user_id', 'lost_reason']
+          - name: new_value
+            description: New value after the change
+      
+      - name: stages
+        description: |
+          Dimension table containing all pipeline stages.
+          Represents the sales funnel progression from lead to renewal.
+        columns:
+          - name: stage_id
+            description: Unique identifier for the stage
+            tests:
+              - not_null
+              - unique
+          - name: stage_name
+            description: Human-readable name of the stage
+            tests:
+              - not_null
+      
       - name: activity
+        description: |
+          Activities performed in relation to deals, including
+          sales calls, meetings, and follow-ups.
+        columns:
+          - name: activity_id
+            description: Unique identifier for the activity
+            tests:
+              - not_null
+          - name: type
+            description: Type code for the activity
+            tests:
+              - not_null
+          - name: assigned_to_user
+            description: User ID responsible for the activity
+          - name: deal_id
+            description: Associated deal ID
+            tests:
+              - not_null
+          - name: done
+            description: Boolean indicating if activity was completed
+            tests:
+              - not_null
+          - name: due_to
+            description: Timestamp when activity was due/completed
+      
+      - name: activity_types
+        description: |
+          Mapping table for activity type codes to names.
+          Used to classify activities for funnel sub-steps.
+        columns:
+          - name: id
+            description: Sequential ID for activity type
+            tests:
+              - not_null
+              - unique
+          - name: name
+            description: Display name for activity type
+            tests:
+              - not_null
+          - name: active
+            description: Whether this activity type is currently active
+          - name: type
+            description: Type code used in activity table
+            tests:
+              - not_null
+              - unique
+      
+      - name: users
+        description: |
+          User/sales representative information.
+          Used for ownership and assignment tracking.
+        columns:
+          - name: id
+            description: Unique user identifier
+            tests:
+              - not_null
+              - unique
+          - name: name
+            description: User's full name
+            tests:
+              - not_null
+          - name: email
+            description: User's email address
+          - name: modified
+            description: Last modification timestamp

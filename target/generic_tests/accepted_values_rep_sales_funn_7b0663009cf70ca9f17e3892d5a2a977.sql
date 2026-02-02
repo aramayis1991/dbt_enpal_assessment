@@ -1,0 +1,1 @@
+{{ test_accepted_values(column_name="kpi_name", model=get_where_subquery(ref('rep_sales_funnel_monthly')), values=["Lead Generation","Qualified Lead","Sales Call 1","Needs Assessment","Sales Call 2","Proposal/Quote Preparation","Negotiation","Closing","Implementation/Onboarding","Follow-up/Customer Success","Renewal/Expansion"]) }}
