@@ -1,0 +1,1 @@
+{{ test_not_null(column_name="stage_id", model=get_where_subquery(source('pipedrive_raw', 'stages'))) }}

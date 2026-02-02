@@ -1,0 +1,1 @@
+{{ test_not_null(column_name="first_entry_time", model=get_where_subquery(ref('int_deal_stage_history'))) }}

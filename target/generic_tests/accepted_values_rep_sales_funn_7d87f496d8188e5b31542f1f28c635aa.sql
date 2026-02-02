@@ -1,0 +1,1 @@
+{{ test_accepted_values(column_name="funnel_step", model=get_where_subquery(ref('rep_sales_funnel_monthly')), values=[1.0,2.0,2.1,3.0,3.1,4.0,5.0,6.0,7.0,8.0,9.0]) }}

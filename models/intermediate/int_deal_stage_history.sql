@@ -1,0 +1,102 @@
+{{
+    config(
+        materialized='table',
+        tags=['intermediate', 'deals']
+    )
+}}
+
+/*
+Intermediate model: Deal Stage History
+*/
+
+with deal_changes as (
+    select * from {{ ref('stg_pipedrive__deal_changes') }}
+),
+
+stages as (
+    select * from {{ ref('stg_pipedrive__stages') }}
+),
+
+stage_transitions as (
+    select
+        dc.deal_id,
+        dc.change_time,
+        dc.change_date,
+        dc.change_month,
+        dc.change_quarter,
+        dc.change_year,
+        dc.stage_id,
+        s.stage_name,
+        s.stage_category,
+        s.funnel_step_number,
+        row_number() over (
+            partition by dc.deal_id, dc.stage_id 
+            order by dc.change_time
+        ) as entry_sequence,
+        row_number() over (
+            partition by dc.deal_id 
+            order by dc.change_time
+        ) as overall_sequence,
+        lag(dc.stage_id) over (
+            partition by dc.deal_id 
+            order by dc.change_time
+        ) as previous_stage_id,
+        
+        lag(s.stage_name) over (
+            partition by dc.deal_id 
+            order by dc.change_time
+        ) as previous_stage_name,
+        
+        lead(dc.stage_id) over (
+            partition by dc.deal_id 
+            order by dc.change_time
+        ) as next_stage_id,
+        
+        lead(s.stage_name) over (
+            partition by dc.deal_id 
+            order by dc.change_time
+        ) as next_stage_name,
+        lag(dc.change_time) over (
+            partition by dc.deal_id 
+            order by dc.change_time
+        ) as previous_stage_time
+        
+    from deal_changes dc
+    inner join stages s on dc.stage_id = s.stage_id
+    where dc.changed_field_key = 'stage_id'
+        and dc.stage_id is not null
+),
+stage_duration as (
+    select
+        *,
+        (change_time::date - previous_stage_time::date) as days_in_previous_stage,
+        case 
+            when previous_stage_id is null then 'First Entry'
+            when stage_id > previous_stage_id then 'Forward'
+            when stage_id < previous_stage_id then 'Backward'
+            when stage_id = previous_stage_id then 'Re-entry'
+        end as stage_movement_type
+        
+    from stage_transitions
+),
+
+first_stage_entry as (
+    select
+        deal_id,
+        stage_id,
+        stage_name,
+        stage_category,
+        funnel_step_number,
+        change_time as first_entry_time,
+        change_date as first_entry_date,
+        change_month as first_entry_month,
+        change_quarter as first_entry_quarter,
+        change_year as first_entry_year,
+        overall_sequence as first_entry_sequence,
+        previous_stage_id as previous_stage_at_first_entry,
+        previous_stage_name as previous_stage_name_at_first_entry
+    from stage_duration
+    where entry_sequence = 1 
+)
+
+select * from first_stage_entry

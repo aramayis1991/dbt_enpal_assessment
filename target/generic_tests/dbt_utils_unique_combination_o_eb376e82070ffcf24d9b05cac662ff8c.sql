@@ -1,0 +1,1 @@
+{{ dbt_utils.test_unique_combination_of_columns(combination_of_columns=["deal_id","stage_id"], model=get_where_subquery(ref('int_deal_stage_history'))) }}

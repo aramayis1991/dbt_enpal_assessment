@@ -1,0 +1,83 @@
+version: 2
+
+models:
+  - name: stg_pipedrive__deal_changes
+    description: Deal changes from Pipedrive CRM
+    columns:
+      - name: deal_id
+        description: ID of the deal that changed
+      - name: change_timestamp
+        description: Timestamp of the change
+      - name: changed_field
+        description: Key of the field that was changed
+      - name: new_value
+        description: New value of the changed field
+      - name: dbt_loaded_at
+        description: Timestamp when loaded into dbt
+
+  - name: stg_pipedrive__stages
+    description: Pipeline stages configuration
+    columns:
+      - name: stage_id
+        description: Primary key for stages
+        tests:
+          - unique
+          - not_null
+      - name: stage_name
+        description: Name of the pipeline stage
+      - name: dbt_loaded_at
+        description: Timestamp when loaded into dbt
+
+  - name: stg_pipedrive__activity
+    description: Activities associated with deals (calls, meetings, emails)
+    columns:
+      - name: activity_id
+        description: Primary key for activities
+        tests:
+          - not_null
+      - name: activity_type
+        description: Type of activity
+      - name: assigned_to_user
+        description: User assigned to the activity
+      - name: deal_id
+        description: Foreign key to deals
+      - name: is_completed
+        description: Whether the activity is completed
+      - name: due_at
+        description: Due date and time for the activity
+      - name: dbt_loaded_at
+        description: Timestamp when loaded into dbt
+
+  - name: stg_pipedrive__activty_types
+    description: Activity types configuration
+    columns:
+      - name: activity_type_id
+        description: Primary key for activity types
+        tests:
+          - unique
+          - not_null
+      - name: activity_type_name
+        description: Name of the activity type
+      - name: is_active
+        description: Whether the activity type is active
+      - name: activity_type
+        description: Type category
+      - name: dbt_loaded_at
+        description: Timestamp when loaded into dbt
+
+  - name: stg_pipedrive__users
+    description: CRM users (sales representatives)
+    columns:
+      - name: user_id
+        description: Primary key for users
+        tests:
+          - unique
+          - not_null
+      - name: user_name
+        description: Full name of the user
+      - name: user_email
+        description: Email address of the user
+      - name: last_modified
+        description: Last modification timestamp
+      - name: dbt_loaded_at
+        description: Timestamp when loaded into dbt

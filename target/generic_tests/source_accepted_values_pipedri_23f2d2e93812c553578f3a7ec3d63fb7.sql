@@ -1,0 +1,1 @@
+{{ test_accepted_values(column_name="changed_field_key", model=get_where_subquery(source('pipedrive_raw', 'deal_changes')), values=["add_time","stage_id","user_id","lost_reason"]) }}
