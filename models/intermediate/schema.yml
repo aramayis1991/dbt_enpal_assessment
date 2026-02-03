@@ -1,0 +1,112 @@
+version: 2
+
+# =============================================================================
+# INTERMEDIATE LAYER — schema docs, tests, and incremental config
+#
+# unique_key and incremental_strategy are per-model decisions — they depend
+# on the grain of each specific event table. dbt_project.yml sets the
+# layer-wide materialisation (incremental). These values live here, next
+# to the model docs, because that's where a reader looks to understand
+# how a specific model behaves.
+#
+# Tests at this layer cover what intermediate INTRODUCES:
+#   - not_null on every output column (intermediate computes these)
+#   - relationships on stage_id (the FK that only exists after the cast)
+#   - accepted_values on constrained columns (funnel_step, activity_type)
+# =============================================================================
+
+models:
+  - name: int_deal_stage_events
+    description: >
+      Event fact table: one row per stage-change event on a deal.
+      Filters stg_deal_changes to stage_id events, casts new_value
+      to integer, joins stg_stages for the label, derives event_month
+      and funnel_step. Incremental on change_time.
+    config:
+      unique_key: [deal_id, event_ts]
+      incremental_strategy: delete+insert
+      on_schema_change: sync_all_columns
+    tests:
+      - unique_combination_of_columns:
+          combination_of_columns:
+            - deal_id
+            - event_ts
+    columns:
+      - name: deal_id
+        description: The deal that changed stage.
+        tests:
+          - not_null
+      - name: event_ts
+        description: Exact timestamp of the stage change (raw, sargable).
+        tests:
+          - not_null
+      - name: event_month
+        description: First day of the month the event occurred.
+        tests:
+          - not_null
+      - name: stage_id
+        description: >
+          The stage the deal moved TO. Cast from new_value here — safe
+          because we filtered to stage_id events first.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_stages')
+              field: stage_id
+      - name: kpi_name
+        description: Human-readable stage name from stg_stages.
+        tests:
+          - not_null
+      - name: funnel_step
+        description: >
+          stage_id as text. Text sort gives correct funnel order for
+          up to 9 stages. Reporting UNIONs this with sub-steps from
+          int_sales_call_events.
+        tests:
+          - not_null
+
+  - name: int_sales_call_events
+    description: >
+      Event fact table: one row per sales call on a deal.
+      Filters stg_activity to meeting + sc_2, joins stg_activity_types
+      for the label, maps types to funnel sub-steps via CASE, derives
+      event_month. Same 5-column output contract as int_deal_stage_events.
+      Incremental on due_to.
+    config:
+      unique_key: [deal_id, event_ts, funnel_step]
+      incremental_strategy: delete+insert
+      on_schema_change: sync_all_columns
+    tests:
+      - unique_combination_of_columns:
+          combination_of_columns:
+            - deal_id
+            - event_ts
+            - funnel_step
+    columns:
+      - name: deal_id
+        description: The deal this call was logged against.
+        tests:
+          - not_null
+      - name: event_ts
+        description: Exact timestamp the call was due (raw, sargable).
+        tests:
+          - not_null
+      - name: event_month
+        description: First day of the month the event occurred.
+        tests:
+          - not_null
+      - name: funnel_step
+        description: >
+          Where this call sits in the funnel. Business rule:
+          meeting → '2.1' (parallel to stage 2),
+          sc_2 → '3.1' (parallel to stage 3).
+        tests:
+          - not_null
+          - accepted_values:
+              values: ["2.1", "3.1"]
+      - name: kpi_name
+        description: >
+          Human-readable name from stg_activity_types.
+          'Sales Call 1' or 'Sales Call 2'.
+        tests:
+          - not_null

@@ -1,0 +1,51 @@
+version: 2
+
+# =============================================================================
+# REPORTING LAYER — schema docs, tests, and incremental config
+#
+# This is the final output layer. Power BI reads directly from here.
+# One model: rep_sales_funnel_monthly
+# =============================================================================
+
+models:
+  - name: rep_sales_funnel_monthly
+    description: >
+      Sales funnel metrics aggregated by month and funnel step.
+      One row per (month, funnel_step) showing how many distinct
+      deals reached that step in that month. UNIONs stage events and
+      call events from intermediate, groups by month + step, counts deals.
+      Incremental with 1-month lookback to recalculate only recent months.
+    config:
+      unique_key: [month, funnel_step]
+      incremental_strategy: delete+insert
+      on_schema_change: sync_all_columns
+    tests:
+      - unique_combination_of_columns:
+          combination_of_columns:
+            - month
+            - funnel_step
+    columns:
+      - name: month
+        description: >
+          First day of the month. Grain: one row per month per funnel step.
+        tests:
+          - not_null
+      - name: funnel_step
+        description: >
+          Funnel position. Values: 1-9 (stage numbers) plus 2.1 and 3.1
+          (sales call sub-steps). Text type for correct sort order.
+        tests:
+          - not_null
+      - name: kpi_name
+        description: >
+          Human-readable label for the funnel step. Stage names
+          ("Lead Generation", "Qualified lead", etc.) or call types
+          ("Sales Call 1", "Sales Call 2"). This is what the dashboard displays.
+        tests:
+          - not_null
+      - name: deals_count
+        description: >
+          Count of distinct deals that reached this funnel step in this
+          month. This is the metric Power BI visualizes.
+        tests:
+          - not_null

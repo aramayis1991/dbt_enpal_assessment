@@ -1,12 +1,11 @@
-
 # Name your project! Project names should contain only lowercase characters
 # and underscores. A good package name should reflect your organization's
 # name or the intended use of these models
-name: 'enpal_assessment_project'
-version: '1.0.0'
+name: "enpal_assessment_project"
+version: "1.0.0"
 
 # This setting configures which "profile" dbt uses for this project.
-profile: 'enpal_assessment_project'
+profile: "enpal_assessment_project"
 
 # These configurations specify where dbt should look for different types of files.
 # The `model-paths` config, for example, states that models in this project can be
@@ -18,19 +17,46 @@ seed-paths: ["seeds"]
 macro-paths: ["macros"]
 snapshot-paths: ["snapshots"]
 
-clean-targets:         # directories to be removed by `dbt clean`
+clean-targets: # directories to be removed by `dbt clean`
   - "target"
   - "dbt_packages"
 
+# =============================================================================
+# THREE-LAYER ARCHITECTURE
+#
+# Each layer has one materialisation contract. Read the layer, know what
+# every model in it does. No nested overrides. No dead defaults.
+#
+# staging       → view         Typed wrappers on raw sources. Zero storage.
+#                               Re-executes on demand. No business logic.
+#
+# intermediate  → incremental  Event fact tables. Append-only after first load.
+#                               Exist so that reporting's incremental scan
+#                               reads a pre-filtered physical table, not a
+#                               chain of views back to the raw event log.
+#                               unique_key and incremental_strategy are
+#                               per-model decisions — defined in schema.yml
+#                               next to each model's docs.
+#
+# reporting     → incremental  Final aggregation. delete+insert on month.
+#                               Only months with new source data are
+#                               re-aggregated per run.
+#                               unique_key defined in schema.yml.
+# =============================================================================
 
-# Configuring models
-# Full documentation: https://docs.getdbt.com/docs/configuring-models
-
-# In this example config, we tell dbt to build all models in the example/
-# directory as views. These settings can be overridden in the individual model
-# files using the `{{ config(...) }}` macro.
 models:
   enpal_assessment_project:
-    # Config indicated by + and applies to all files under models/example/
-    +schema: pipedrive_analytics
-    +materialized: table
+    staging:
+      +schema: staging
+      +materialized: view
+      +tags: ["staging"]
+
+    intermediate:
+      +schema: intermediate
+      +materialized: incremental
+      +tags: ["intermediate"]
+
+    reporting:
+      +schema: reporting
+      +materialized: incremental
+      +tags: ["reporting"]
