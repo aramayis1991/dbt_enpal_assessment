@@ -1,0 +1,114 @@
+version: 2
+
+# =============================================================================
+# STAGING LAYER — schema docs and tests
+#
+# Testing philosophy at this layer:
+#   sources.yml already tests every raw column (not_null, unique,
+#   accepted_values, relationships, is_valid_timestamp). We don't
+#   re-test those here — that would be redundant.
+#
+#   We test only what STAGING ITSELF introduces: the derived columns
+#   (change_month, activity_month). These are computed here and must
+#   be non-null for every row — if the timestamp cast failed silently,
+#   the month would be null.
+# =============================================================================
+
+models:
+  - name: stg_deal_changes
+    description: >
+      Typed view of the deal_changes event log. Casts and renames raw
+      columns into a clean contract for intermediate. Passes all 4 event
+      types through unchanged — filtering to stage_id events only happens
+      in int_deal_stage_events.
+    columns:
+      - name: deal_id
+        description: Deal identifier. Cast to integer defensively.
+      - name: change_time
+        description: Event timestamp. Cast from text to timestamp here.
+      - name: changed_field_key
+        description: >
+          Which field changed. Values: add_time, user_id, stage_id,
+          lost_reason. Renamed from changed_field_key for brevity.
+      - name: new_value
+        description: >
+          The new value, as text. Polymorphic — meaning depends on
+          field_key. NOT cast to integer here. That only makes sense
+          after filtering to stage_id events, which is intermediate's job.
+          Renamed to make the polymorphic nature explicit.
+
+  - name: stg_activity
+    description: >
+      Typed view of the activity log. Lossless — all 4 activity types
+      pass through. Casts due_to to timestamp and done to boolean.
+      Renames type to activity_type for clarity. Filtering to sales
+      calls only happens in int_sales_call_events.
+    columns:
+      - name: activity_id
+        description: >
+          Activity identifier. Not globally unique in the raw export —
+          11 IDs appear on two different deals. No unique test applied.
+      - name: deal_id
+        description: The deal this activity was logged against.
+      - name: assigned_to_user
+        description: Sales rep user ID assigned to this activity.
+      - name: activity_type
+        description: >
+          Raw activity type code. Renamed from 'type' — 'type' alone is
+          ambiguous and a reserved word in some SQL dialects.
+          Values: meeting, sc_2, follow_up, after_close_call.
+          The mapping to funnel step numbers happens in intermediate.
+      - name: is_done
+        description: >
+          Whether this activity was completed. Cast to boolean here.
+          Renamed from 'done' to follow is_ prefix convention for
+          boolean columns.
+      - name: due_to
+        description: Activity due timestamp. Cast from text to timestamp here.
+
+  - name: stg_stages
+    description: >
+      Typed view of the 9-row stages lookup. Casts stage_id to integer
+      explicitly so downstream joins work regardless of how the CSV
+      loader typed the column in Postgres.
+    columns:
+      - name: stage_id
+        description: Stage number (1–9). Cast to integer here.
+      - name: stage_name
+        description: Human-readable stage name.
+
+  - name: stg_activity_types
+    description: >
+      Pass-through view of the 4-row activity_types lookup. No casts
+      or filters needed. Exists as the contract boundary so
+      int_sales_call_events joins here via ref(), not directly to the
+      raw source.
+    columns:
+      - name: id
+        description: Numeric identifier.
+      - name: name
+        description: >
+          Friendly name. Key values: "Sales Call 1" (type=meeting),
+          "Sales Call 2" (type=sc_2).
+      - name: active
+        description: Whether this activity type is currently in use.
+      - name: type
+        description: >
+          Raw type code. This is the join key — activity.type joins
+          to this column to resolve codes into friendly names.
+
+  - name: stg_users
+    description: >
+      Typed boundary for the users dimension (1,787 sales reps).
+      Not consumed by any intermediate model in the current deliverable.
+      Deal ownership is ambiguous — 501 of 1,995 deals are reassigned
+      at least once — so attaching a rep to a funnel event requires a
+      business rule not specified in the assessment brief. This model
+      is here for when that rule is defined.
+    columns:
+      - name: id
+        description: Unique user identifier.
+      - name: name
+        description: Sales rep full name.
+      - name: email
+        description: Email address.

@@ -1,8 +1,204 @@
 version: 2
 
+# =============================================================================
+# SOURCE DECLARATIONS — the only place dbt knows about raw Postgres tables.
+#
+# No models are built here. No data moves. dbt uses these declarations to:
+#   - validate the source data on each run (tests)
+#   - monitor freshness on event-log tables (warn/error if no new rows)
+#   - let staging models reference tables via {{ source() }} instead of
+#     hardcoded schema.table strings
+#
+# Freshness is only configured on tables that grow over time (event logs).
+# Static lookup tables (stages, activity_types, users, fields) never change,
+# so freshness checks on them would always fail.
+# =============================================================================
+
 sources:
-  - name: postgres_public
+  - name: pipedrive_raw
+    description: >
+      Raw Pipedrive CRM data loaded into Postgres via Docker.
+      Two event-log tables and four static lookup tables.
     database: postgres
     schema: public
     tables:
+      # -------------------------------------------------------------------
+      # deal_changes — central event log (tens of thousands of rows; grows over time)
+      # Every change to every deal is one row here.
+      # -------------------------------------------------------------------
+      - name: deal_changes
+        description: >
+          Append-only event log. One row per field change per deal.
+          changed_field_key identifies which field changed;
+          new_value holds the new value as text (meaning depends on the key).
+        loaded_at_field: change_time
+        freshness:
+          warn_after: { count: 25, period: hour }
+          error_after: { count: 49, period: hour }
+        columns:
+          - name: deal_id
+            description: Unique identifier of the deal (sales opportunity).
+            tests:
+              - not_null
+          - name: change_time
+            description: >
+              Timestamp when this event was recorded. Stored as text in
+              Postgres — cast to timestamp in the staging layer.
+            tests:
+              - not_null
+              - is_valid_timestamp
+          - name: changed_field_key
+            description: >
+              Which field on the deal was changed. Exactly 4 values exist:
+              add_time (deal created), user_id (owner assigned),
+              stage_id (funnel stage changed), lost_reason (deal marked lost).
+            tests:
+              - not_null
+              - accepted_values:
+                  values: ["add_time", "user_id", "stage_id", "lost_reason"]
+          - name: new_value
+            description: >
+              The new value the field was set to. Always text — the correct
+              type depends on changed_field_key and is cast in the staging layer.
+            tests:
+              - not_null
+
+      # -------------------------------------------------------------------
+      # activity — sales call and activity log (4,579 rows, grows over time)
+      # -------------------------------------------------------------------
       - name: activity
+        description: >
+          Activity log. Each row is one activity (call, meeting) against a deal.
+          Sales Call 1 (type=meeting) and Sales Call 2 (type=sc_2) map to
+          funnel sub-steps 2.1 and 3.1 respectively.
+        loaded_at_field: due_to
+        freshness:
+          warn_after: { count: 25, period: hour }
+          error_after: { count: 49, period: hour }
+        columns:
+          - name: activity_id
+            description: >
+              Activity identifier. NOTE: not unique in this source — 11 IDs
+              appear on two different deals with different types. This is a
+              known upstream export anomaly. No unique test is applied.
+            tests:
+              - not_null
+          - name: type
+            description: >
+              Raw activity type code. Resolve to a friendly name via
+              the activity_types source table.
+            tests:
+              - not_null
+              - accepted_values:
+                  values: ["meeting", "sc_2", "follow_up", "after_close_call"]
+          - name: assigned_to_user
+            description: User ID of the sales rep assigned to this activity.
+            tests:
+              - not_null
+          - name: deal_id
+            description: The deal this activity was logged against.
+            tests:
+              - not_null
+          - name: done
+            description: Whether this activity was completed (boolean).
+            tests:
+              - not_null
+          - name: due_to
+            description: >
+              Timestamp the activity was due. Stored as text —
+              cast to timestamp in the staging layer.
+            tests:
+              - not_null
+              - is_valid_timestamp
+
+      # -------------------------------------------------------------------
+      # Static lookup tables — no freshness checks.
+      # These never change after initial load.
+      # -------------------------------------------------------------------
+      - name: stages
+        description: >
+          9-row lookup: stage_id (1 - 9) -> stage_name.
+          Used to resolve deal_changes.new_value when changed_field_key = stage_id.
+        columns:
+          - name: stage_id
+            description: Stage number (1 - 9).
+            tests:
+              - not_null
+              - unique
+          - name: stage_name
+            description: Human-readable funnel stage name.
+            tests:
+              - not_null
+
+      - name: activity_types
+        description: >
+          Lookup for activity type codes used in activity.type.
+        columns:
+          - name: id
+            description: Numeric identifier.
+            tests:
+              - not_null
+              - unique
+          - name: name
+            description: >
+              Mappings activity type name like meeting -> "Sales Call 1",
+              sc_2 -> "Sales Call 2".
+            tests:
+              - not_null
+          - name: active
+            description: Whether this activity type is currently in use (Yes/No).
+            tests:
+              - not_null
+          - name: type
+            description: Raw type code - the value used in activity.type.
+            tests:
+              - not_null
+              - unique
+
+      - name: users
+        description: >
+          1,787 sales representatives. Referenced as deal owners in
+          deal_changes and as activity assignees in activity.
+        columns:
+          - name: id
+            description: Unique user identifier.
+            tests:
+              - not_null
+              - unique
+          - name: name
+            description: Sales rep's full name.
+            tests:
+              - not_null
+          - name: email
+            description: Email address.
+            tests:
+              - not_null
+          - name: modified
+            description: Last-modified timestamp.
+
+      - name: fields
+        description: >
+          4-row metadata table defining which fields exist on deals.
+          FIELD_VALUE_OPTIONS contains a JSON array of valid values for
+          dropdown fields (stage_id, lost_reason). NULL for free-text
+          fields (add_time, user_id) — this is expected, not a data error.
+        columns:
+          - name: ID
+            description: Field's identifier.
+            tests:
+              - not_null
+              - unique
+          - name: FIELD_KEY
+            description: >
+              The key string used in deal_changes.changed_field_key.
+            tests:
+              - not_null
+              - unique
+          - name: NAME
+            description: Human-readable display name for a field.
+            tests:
+              - not_null
+          - name: FIELD_VALUE_OPTIONS
+            description: >
+              JSON array of {id, label} pairs for dropdown fields.
+              NULL for add_time and user_id. These are free-text fields
