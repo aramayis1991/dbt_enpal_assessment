@@ -38,7 +38,7 @@
 - Compute derived columns (event_month computed where used, not here)
 - Cast polymorphic columns (new_value stays text until intermediate)
 
-### ✅ Pass-Through Where Appropriate
+### Pass-Through Where Appropriate
 **Models:**
 - `stg_stages` - pure pass-through (except defensive `stage_id::integer`)
 - `stg_activity_types` - pure pass-through
@@ -89,28 +89,6 @@ Staging models only cast these columns. If the source test passes:
 
 ---
 
-## Models Not Built
-
-### ❌ stg_fields
-**Reason:** Metadata table with no concrete use case.
-
-**What it contains:**
-- `FIELD_KEY` - internal codes already validated by `accepted_values` test
-- `NAME` - generic schema labels, not business labels
-- `FIELD_VALUE_OPTIONS` - JSON duplicating what stages/activity_types provide
-
-**Conclusion:** Every job it could do is already handled by tests or lookup tables.
-
-### ✅ stg_users  
-**Reason:** Business dimension (unlike fields which is metadata).
-
-**Why built despite not being consumed:**
-- 501 deals have multiple user assignments (ownership ambiguous)
-- Business rule needed: latest owner? owner at time of stage change?
-- Model ready when rule defined
-- Signals "considered and deferred" not "forgot"
-
----
 
 ## Materialization
 

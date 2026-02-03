@@ -20,12 +20,12 @@
 
 ```
 int_deal_stage_events (8,906 rows)
-  ↓ Aggregate by month + funnel_step
-  ↓ Result: ~100 rows
+   Aggregate by month + funnel_step
+   Result: ~100 rows
 
 int_sales_call_events (2,269 rows)
-  ↓ Aggregate by month + funnel_step  
-  ↓ Result: ~28 rows
+   Aggregate by month + funnel_step  
+   Result: ~28 rows
 
 UNION ALL → 128 rows
 ```
@@ -88,32 +88,6 @@ GROUP BY ...
 **Purpose:** Recalculate current month + 1 previous month.
 
 **Scenario:** Late-arriving stage events land in an already-closed month. The 1-month buffer means next run will recalculate that month's totals.
-
-**Why not 2 months?**
-- Current month is always open (new events daily)
-- Previous month catches late arrivals
-- 2 months = reprocessing unnecessarily old closed months
-
----
-
-## Month vs Timestamp Filtering
-
-### Why Filter on event_month, Not event_ts?
-
-**Correct (what we do):**
-```sql
-WHERE event_month >= (SELECT max(month) FROM {{ this }}) - interval '1 month'
-```
-
-**Incorrect (mixing semantics):**
-```sql
-WHERE event_ts >= (SELECT max(month) FROM {{ this }}) - interval '1 month'
-```
-
-**Why it matters:**
-- `event_month` is already month-truncated (2024-03-01 00:00:00)
-- Comparing month-to-month is semantically clear
-- Comparing timestamp-to-month is confusing (apples vs oranges)
 
 ---
 
@@ -208,11 +182,11 @@ DIVIDE(
 
 MoMGrowth = 
 VAR CurrentMonth = CALCULATE([TotalDeals], month = MAX(month))
-VAR PreviousMonth = CALCULATE([TotalDeals], month = EDATE(MAX(month), -1))
-RETURN DIVIDE(CurrentMonth - PreviousMonth, PreviousMonth, 0)
+VAR PrevMonth = CALCULATE([TotalDeals], month = EDATE(MAX(month), -1))
+RETURN DIVIDE(CurrentMonth - PrevMonth, PrevMonth, 0)
 ```
 
-See [Power BI Dashboard Guide](../../docs/power_bi_setup.md) for full DAX library.
+See [Power BI Dashboard Guide](../../PowerBI/POWER_BI_DASHBOARD.md) 
 
 ---
 
@@ -239,7 +213,6 @@ See [Power BI Dashboard Guide](../../docs/power_bi_setup.md) for full DAX librar
 - **Rows:** ~12,800 (14 months × 11 steps × ~85 coverage)
 - **Full refresh:** ~10 seconds (aggregate 11M events)
 - **Incremental (1-month):** ~1 second (aggregate ~180k recent events)
-- **Speedup:** 10x faster
 
 ---
 
@@ -255,15 +228,6 @@ See [Power BI Dashboard Guide](../../docs/power_bi_setup.md) for full DAX librar
 WHERE {{ get_incremental_month_filter('event_month', 1) }}
 {% endif %}
 ```
-
-**Expands to:**
-```sql
-event_month >= (
-    SELECT coalesce(max(month), date_trunc('month', current_date))
-    FROM {{ this }}
-) - interval '1 month'
-```
-
 ---
 
 ## Upstream Dependencies

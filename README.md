@@ -82,8 +82,8 @@ Data Lineage Diagram![alt text](image.png)
 ### Prerequisites
 
 - Docker & Docker Compose
-- dbt Core 1.8+ (`pip install dbt-postgres`)
-- PostgreSQL 14+
+- dbt Core
+- PostgreSQL 
 - Power BI Desktop (for dashboard)
 
 ### Setup
@@ -218,7 +218,6 @@ month       | funnel_step | kpi_name                     | deals_count
 3. Aggregate-then-union pattern in reporting
 4. Views for staging (zero storage overhead)
 
-See full [performance analysis](README.md#performance-at-scale) in main README.
 
 ---
 

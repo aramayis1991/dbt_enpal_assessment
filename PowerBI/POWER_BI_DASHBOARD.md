@@ -277,7 +277,7 @@ Both relationships:
 ---
 
 
-## 🔧 Technical Configuration
+## Technical Configuration
 
 ### Data Source Connection
 
@@ -347,7 +347,7 @@ Server=localhost;Database=enpal_assessment;
 
 ---
 
-## 🎓 Key Takeaways
+## Key Takeaways
 
 **What This Dashboard Demonstrates:**
 

@@ -48,18 +48,13 @@ Resolves stage number → human-readable name ("Lead Generation", "Closing", etc
 ```sql
 INNER JOIN stg_activity_types ON activity_type = at.type
 ```
-Resolves type code → friendly label ("Sales Call 1", "Sales Call 2")
+Resolves type code -> friendly label ("Sales Call 1", "Sales Call 2")
 
 ### 3. **Derives** (Computed Columns)
 
 **Both models compute:**
 - `event_month = date_trunc('month', event_ts)` - For reporting's GROUP BY
 - `funnel_step` - Where this event sits in the funnel (1-9, or 2.1/3.1 for calls)
-
-**Why not in staging?**
-- Staging computes nothing derived
-- `event_month` used by exactly one model (this one)
-- Belongs where used, not one layer up
 
 ---
 
@@ -105,11 +100,6 @@ WHERE changed_field_key = 'stage_id'
 
 **Scenario:** A deal changed stage on Monday, but the event didn't land in the warehouse until Wednesday. The 2-day buffer means Wednesday's run will reprocess Monday's events.
 
-**Why not 30 days?**
-- 30-day buffer = reprocess entire month every run
-- At 1000x scale: scans 750k rows instead of 600 rows
-- Not a lookback buffer, a full refresh in disguise
-
 ---
 
 ## Business Logic Decisions
@@ -147,37 +137,25 @@ END as funnel_step
 ```
 Business rule: Sales Call 1 sits between stage 2 and 3, Sales Call 2 after stage 3.
 
-**Why text, not integer?**
-- Need to represent sub-steps (2.1, 3.1)
-- Text sort produces correct funnel order: 1, 2, 2.1, 3, 3.1, ..., 9
-- Would break at stage 10+ (lexicographic '10' < '2'), but we have 9 stages
-
 ---
 
 ## Unique Keys
 
 ### int_deal_stage_events: `[deal_id, event_ts]`
 
-**Why this works:**
 - A deal changes stage at a specific timestamp
 - No duplicates in actual data (0 violations)
 - Readable: "one row per deal per timestamp"
 - Debuggable: duplicate shows which deal and when
 
-**Why not md5 hash?**
-- Adds computed column (storage cost at scale)
-- Black box (can't see which columns duplicated)
-- Solves nothing the composite key doesn't
 
 ### int_sales_call_events: `[deal_id, event_ts, funnel_step]`
 
-**Why add funnel_step?**
 - Same deal could have Sales Call 1 (meeting) and Sales Call 2 (sc_2) at the exact same `due_to` timestamp
 - Especially if timestamps are rounded to the hour
 - `funnel_step` differentiates: `(123, 2024-03-15 10:00, '2.1')` vs `(123, 2024-03-15 10:00, '3.1')`
 
-**Does this solve all duplicates?**
-- Solves: different call types at same timestamp ✅
+- Solves: different call types at same timestamp
 - Doesn't solve: two meetings at same timestamp (but that's a data quality issue, not a valid scenario)
 
 ---
@@ -190,7 +168,7 @@ Business rule: Sales Call 1 sits between stage 2 and 3, Sales Call 2 after stage
 - If a column is non-null in output, test enforces it
 
 **relationships** - Foreign keys (1 test)
-- `stage_id → stg_stages.stage_id`
+- `stage_id -> stg_stages.stage_id`
 
 **accepted_values** - Constrained columns (1 test)
 - `funnel_step IN ('2.1', '3.1')` for call events
@@ -206,7 +184,7 @@ Business rule: Sales Call 1 sits between stage 2 and 3, Sales Call 2 after stage
 ### Current Scale
 - **Rows:** 8,906 + 2,269 = 11,175
 - **Run time:** < 1 second (full refresh)
-- **Incremental:** ~0.5 seconds (processes ~50 recent rows)
+- **Incremental:** ~0.5 seconds
 
 ### At 1000x Scale
 - **Rows:** 8.9M + 2.3M = 11.2M
@@ -220,8 +198,7 @@ Business rule: Sales Call 1 sits between stage 2 and 3, Sales Call 2 after stage
 2. **Timestamp-range filtering** - `event_ts >= (subquery) - interval '2 days'`
    - Sargable predicate (can use btree index on event_ts)
    - More efficient than `date_trunc(event_ts) >= ...`
-3. **DRY macro** - Incremental logic in `get_incremental_timestamp_filter` macro
-4. **Minimal columns** - Only output what reporting needs
+3. **Minimal columns** - Only output what reporting needs
 
 ---
 
@@ -236,14 +213,6 @@ Business rule: Sales Call 1 sits between stage 2 and 3, Sales Call 2 after stage
 {% if is_incremental() %}
   AND {{ get_incremental_timestamp_filter('dc.change_time', 2) }}
 {% endif %}
-```
-
-**Expands to:**
-```sql
-dc.change_time >= (
-    SELECT coalesce(max(event_ts), '1970-01-01'::timestamp)
-    FROM {{ this }}
-) - interval '2 day'
 ```
 
 **Benefits:**
