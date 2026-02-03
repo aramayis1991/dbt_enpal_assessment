@@ -283,18 +283,18 @@ Both relationships:
 
 **Connection Type:** PostgreSQL  
 **Server:** localhost (or your production server)  
-**Database:** enpal_assessment  
+**Database:** postgres  
 **Schema:** reporting  
 **Table:** rep_sales_funnel_monthly  
 
 **Connection String Example:**
 ```
-Server=localhost;Database=enpal_assessment;
+Server=localhost;Database=postgres;
 ```
 
 **Authentication:**
-- Username: postgres (or your database user)
-- Password: (stored in Power BI credential manager)
+- Username: admin 
+- Password: admin
 
 ### Refresh Settings
 
