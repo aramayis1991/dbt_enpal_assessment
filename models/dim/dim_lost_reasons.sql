@@ -1,0 +1,16 @@
+with source as (
+    select *
+    from {{ ref('stg_fields') }}
+    where field_key = 'lost_reason'
+),
+expanded as (
+    select
+        json_array_elements(field_value_options::json) as option
+    from source
+)
+
+select
+    (option->>'id')::int as lost_reason_id,
+    option->>'label' as lost_reason_name
+from expanded
+

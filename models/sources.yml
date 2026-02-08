@@ -1,8 +1,15 @@
 version: 2
 
 sources:
-  - name: postgres_public
+  - name: pipedrive       
     database: postgres
     schema: public
     tables:
       - name: activity
+      - name: deal_changes
+      - name: stages
+      - name: users
+      - name: activity_types
+      - name: fields
+
+
