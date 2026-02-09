@@ -1,0 +1,14 @@
+version: 2
+
+models:
+
+  - name: base_activity_types
+    description: "Reference table for activity types"
+    columns:
+      - name: activity_type_id
+        tests: [not_null, unique]
+      - name: activity_type_name
+      - name: is_active
+      - name: activity_category
+      - name: uid
+      - name: loaded_at
