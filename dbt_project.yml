@@ -31,6 +31,23 @@ clean-targets:         # directories to be removed by `dbt clean`
 # files using the `{{ config(...) }}` macro.
 models:
   enpal_assessment_project:
-    # Config indicated by + and applies to all files under models/example/
-    +schema: pipedrive_analytics
-    +materialized: table
+    raw:
+      description: "Raw staging models with light transformations and normalization"
+      +materialized: table
+      +schema: raw
+      +tags: ['raw']
+    base:
+      description: "Business logic and semantic models"
+      +materialized: view
+      +schema: base
+      +tags: ['base']
+    publication:
+      description: "Analytics-ready fact and dimension models (star schema)"
+      +materialized: table
+      +schema: publication
+      +tags: ['publication', 'marts']
+    reporting:
+      description: "KPI-specific reporting and aggregations"
+      +materialized: table
+      +schema: reporting
+      +tags: ['reporting', 'kpi']
