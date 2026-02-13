@@ -1,0 +1,138 @@
+version: 2
+
+models:
+  - name: silver_deals
+    description: >
+      One-row-per-deal snapshot of the latest known deal state.
+      This model translates the raw change log into business-ready columns
+      such as current owner, current stage, and lost status.
+      Use this model when the question is about "where the deal is now".
+    columns:
+      - name: deal_id
+        description: "Unique deal identifier."
+        tests:
+          - unique
+          - not_null
+      - name: created_at
+        description: "Timestamp when the deal was originally created."
+        tests:
+          - not_null
+      - name: current_owner_user_id
+        description: "User ID of the current owner based on the latest owner change."
+        tests:
+          - relationships:
+              to: ref('bronze_users')
+              field: user_id
+      - name: current_stage_id
+        description: "Current pipeline stage ID based on the latest stage change."
+        tests:
+          - relationships:
+              to: ref('bronze_stages')
+              field: stage_id
+      - name: current_stage_name
+        description: "Current pipeline stage name."
+      - name: is_lost
+        description: "True when the deal has a recorded lost reason."
+        tests:
+          - not_null
+      - name: lost_reason
+        description: "Most recent lost reason value from the change log."
+      - name: lost_reason_name
+        description: "Readable lost reason label from lookup metadata."
+      - name: lost_at
+        description: "Timestamp when the deal was marked as lost."
+      - name: days_to_lost
+        description: "Number of days between deal creation and lost timestamp."
+
+  - name: silver_deal_stage_transitions
+    description: >
+      Stage transition history at event grain.
+      Each row captures when a deal entered a specific stage.
+      This model is used for funnel movement and stage-entry reporting over time.
+    columns:
+      - name: deal_id
+        description: "Deal identifier."
+        tests:
+          - not_null
+          - relationships:
+              to: ref('silver_deals')
+              field: deal_id
+      - name: stage_id
+        description: "Pipeline stage ID entered by the deal."
+        tests:
+          - not_null
+          - accepted_values:
+              values: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+          - relationships:
+              to: ref('bronze_stages')
+              field: stage_id
+      - name: stage_name
+        description: "Readable name of the entered stage."
+        tests:
+          - not_null
+      - name: transitioned_at
+        description: "Timestamp when the deal entered this stage."
+        tests:
+          - not_null
+
+  - name: silver_deal_activities
+    description: >
+      Activity detail enriched with type metadata.
+      This model keeps activity-level rows and is primarily used to power
+      activity-based funnel steps such as Sales Call 1 and Sales Call 2.
+    columns:
+      - name: activity_id
+        description: "Activity identifier from Pipedrive."
+        tests:
+          - not_null
+      - name: deal_id
+        description: "Deal ID associated with the activity."
+        tests:
+          - not_null
+      - name: activity_type_key
+        description: "Normalized activity type key."
+        tests:
+          - not_null
+      - name: activity_type_name
+        description: "Readable activity type name from the lookup table."
+        tests:
+          - not_null
+      - name: assigned_to_user_id
+        description: "User ID currently assigned to the activity."
+        tests:
+          - relationships:
+              to: ref('bronze_users')
+              field: user_id
+      - name: is_done
+        description: "Boolean completion flag."
+        tests:
+          - not_null
+      - name: due_at
+        description: "Scheduled timestamp of the activity."
+        tests:
+          - not_null
+
+  - name: silver_lost_reason_lookup
+    description: >
+      Lookup table for lost reason values parsed from Pipedrive field metadata.
+      Used to translate lost reason IDs in deal history into readable business labels.
+    columns:
+      - name: field_id
+        description: "Source field ID for the lost reason field."
+        tests:
+          - not_null
+      - name: field_key
+        description: "Field key (expected: lost_reason)."
+        tests:
+          - not_null
+      - name: field_name
+        description: "Readable field name from metadata."
+      - name: lost_reason_id
+        description: "Lost reason ID used in deal change events."
+        tests:
+          - not_null
+          - unique
+      - name: lost_reason_label
+        description: "Readable lost reason label."
+        tests:
+          - not_null

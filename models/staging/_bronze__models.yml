@@ -1,0 +1,135 @@
+version: 2
+
+models:
+  - name: bronze_deal_changes
+    description: >
+      Event-level history of deal updates from Pipedrive.
+      This model keeps one row per field change event, so downstream models
+      can rebuild both current deal state and transition history.
+    columns:
+      - name: deal_id
+        description: "Deal identifier in Pipedrive."
+        tests:
+          - not_null
+      - name: changed_at
+        description: "Timestamp when this field change happened."
+        tests:
+          - not_null
+      - name: field_key
+        description: "Field that changed (for example stage, owner, lost reason)."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['add_time', 'user_id', 'stage_id', 'lost_reason']
+      - name: new_value
+        description: "New value recorded for the changed field."
+
+  - name: bronze_activities
+    description: >
+      Activity-level records from Pipedrive with cleaned names and data types.
+      Each row represents one scheduled or completed action (call, follow-up,
+      etc.) linked to a deal and assigned user.
+      This model intentionally preserves event-level activity detail.
+    columns:
+      - name: activity_id
+        description: "Activity identifier provided by Pipedrive."
+        tests:
+          - not_null
+      - name: activity_type_key
+        description: "Normalized activity type key used to join to bronze_activity_types."
+        tests:
+          - not_null
+          - relationships:
+              to: ref('bronze_activity_types')
+              field: type_key
+      - name: assigned_to_user_id
+        description: "User ID assigned to execute the activity."
+        tests:
+          - relationships:
+              to: ref('bronze_users')
+              field: user_id
+      - name: deal_id
+        description: "Deal ID associated with the activity."
+        tests:
+          - not_null
+      - name: is_done
+        description: "Boolean flag indicating whether the activity is completed."
+      - name: due_at
+        description: "Scheduled date and time for the activity."
+
+  - name: bronze_activity_types
+    description: >
+      Lookup table for activity type metadata.
+      Maps Pipedrive type keys to readable labels such as Sales Call 1
+      and Sales Call 2, and tracks whether each type is currently active.
+    columns:
+      - name: activity_type_id
+        description: "Primary identifier of the activity type in Pipedrive."
+        tests:
+          - unique
+          - not_null
+      - name: activity_type_name
+        description: "Readable activity type label used in reporting."
+        tests:
+          - not_null
+      - name: is_active
+        description: "True if this activity type is active in the source system."
+      - name: type_key
+        description: "Normalized type key used for joins with bronze_activities."
+        tests:
+          - unique
+          - not_null
+
+  - name: bronze_stages
+    description: >
+      Pipeline stage lookup from Pipedrive.
+      Provides the canonical mapping between stage IDs and stage names
+      used in funnel and transition reporting.
+    columns:
+      - name: stage_id
+        description: "Numeric stage identifier in the sales pipeline."
+        tests:
+          - unique
+          - not_null
+      - name: stage_name
+        description: "Business-friendly name of the pipeline stage."
+        tests:
+          - not_null
+
+  - name: bronze_fields
+    description: >
+      Metadata for configurable Pipedrive deal fields.
+      Includes system keys, display names, and option payloads used to
+      interpret enumerated values in the raw event stream.
+    columns:
+      - name: field_id
+        description: "Field identifier from Pipedrive metadata."
+        tests:
+          - unique
+          - not_null
+      - name: field_key
+        description: "Programmatic field key used in deal change events."
+        tests:
+          - unique
+          - not_null
+      - name: field_name
+        description: "Human-readable field name configured in Pipedrive."
+      - name: field_value_options
+        description: "JSON payload containing allowed values/options for the field."
+
+  - name: bronze_users
+    description: >
+      User directory from Pipedrive with cleaned column names.
+      Used to enrich deal ownership and activity assignment in downstream layers.
+    columns:
+      - name: user_id
+        description: "User identifier from Pipedrive."
+        tests:
+          - unique
+          - not_null
+      - name: user_name
+        description: "Full name of the user."
+      - name: email
+        description: "Email address of the user."
+      - name: modified_at
+        description: "Timestamp of the latest update in the source record."
