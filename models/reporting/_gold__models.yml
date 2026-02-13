@@ -1,0 +1,53 @@
+version: 2
+
+models:
+  - name: rep_sales_funnel_monthly
+    description: >
+      Final monthly sales funnel dataset for business reporting.
+      Each row represents one month and one funnel KPI step,
+      with the number of distinct deals that entered that step.
+      Stage-driven and activity-driven funnel steps are combined
+      into a single consumable reporting table.
+    columns:
+      - name: month
+        description: "Reporting month (stored as the first day of the month)."
+        tests:
+          - not_null
+      - name: kpi_name
+        description: "Business label of the KPI/funnel step (for example, Lead Generation)."
+        tests:
+          - not_null
+          - accepted_values:
+              values:
+                - 'Lead Generation'
+                - 'Qualified Lead'
+                - 'Sales Call 1'
+                - 'Needs Assessment'
+                - 'Sales Call 2'
+                - 'Proposal/Quote Preparation'
+                - 'Negotiation'
+                - 'Closing'
+                - 'Implementation/Onboarding'
+                - 'Follow-up/Customer Success'
+                - 'Renewal/Expansion'
+      - name: funnel_step
+        description: "Step identifier used to preserve funnel order (for example, Step 2.1)."
+        tests:
+          - not_null
+          - accepted_values:
+              values:
+                - 'Step 1'
+                - 'Step 2'
+                - 'Step 2.1'
+                - 'Step 3'
+                - 'Step 3.1'
+                - 'Step 4'
+                - 'Step 5'
+                - 'Step 6'
+                - 'Step 7'
+                - 'Step 8'
+                - 'Step 9'
+      - name: deals_count
+        description: "Number of distinct deals that entered the step during that month."
+        tests:
+          - not_null

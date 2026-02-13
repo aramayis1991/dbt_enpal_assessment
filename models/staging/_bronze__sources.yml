@@ -1,0 +1,140 @@
+version: 2
+
+sources:
+  - name: pipedrive
+    description: "Raw Pipedrive CRM extracts loaded into Postgres."
+    database: postgres
+    schema: public
+
+    tables:
+      - name: activity
+        description: >
+          Activity records from Pipedrive, including calls and follow-ups.
+          Each row is one planned or completed activity tied to a deal.
+        columns:
+          - name: activity_id
+            description: "Activity identifier from the source system."
+            tests:
+              - not_null
+          - name: type
+            description: "Activity type key used in Pipedrive (for example: meeting, sc_2, follow_up)."
+            tests:
+              - not_null
+          - name: assigned_to_user
+            description: "User ID assigned to the activity."
+          - name: deal_id
+            description: "Deal ID linked to this activity."
+            tests:
+              - not_null
+          - name: done
+            description: "Flag showing whether the activity is completed."
+          - name: due_to
+            description: "Scheduled timestamp for the activity."
+            tests:
+              - not_null
+
+      - name: activity_types
+        description: >
+          Activity type lookup from Pipedrive.
+          Maps type keys to readable activity names.
+        columns:
+          - name: id
+            description: "Activity type identifier."
+            tests:
+              - not_null
+              - unique
+          - name: name
+            description: "Readable activity type name."
+            tests:
+              - not_null
+          - name: active
+            description: "Whether this activity type is currently active (Yes/No)."
+            tests:
+              - not_null
+              - accepted_values:
+                  values: ['Yes', 'No']
+          - name: type
+            description: "Type key used in activity records."
+            tests:
+              - not_null
+              - unique
+
+      - name: deal_changes
+        description: >
+          Deal change log from Pipedrive.
+          Each row captures one field change event on a deal.
+        columns:
+          - name: deal_id
+            description: "ID of the deal that changed."
+            tests:
+              - not_null
+          - name: change_time
+            description: "Timestamp when the change happened."
+            tests:
+              - not_null
+          - name: changed_field_key
+            description: "Field that changed (add_time, user_id, stage_id, lost_reason)."
+            tests:
+              - not_null
+              - accepted_values:
+                  values: ['add_time', 'user_id', 'stage_id', 'lost_reason']
+          - name: new_value
+            description: "New value written for the changed field."
+            tests:
+              - not_null
+
+      - name: fields
+        description: >
+          Deal field metadata from Pipedrive, including value options.
+        columns:
+          - name: id
+            description: "Field identifier."
+            tests:
+              - not_null
+              - unique
+          - name: field_key
+            description: "System key for the field."
+            tests:
+              - not_null
+              - unique
+          - name: name
+            description: "Readable field name."
+            tests:
+              - not_null
+          - name: field_value_options
+            description: "JSON array of configured value options."
+
+      - name: stages
+        description: >
+          Sales pipeline stages lookup used by Pipedrive.
+        columns:
+          - name: stage_id
+            description: "Pipeline stage identifier."
+            tests:
+              - not_null
+              - unique
+          - name: stage_name
+            description: "Readable stage name."
+            tests:
+              - not_null
+
+      - name: users
+        description: "User directory from Pipedrive."
+        columns:
+          - name: id
+            description: "User identifier."
+            tests:
+              - not_null
+              - unique
+          - name: name
+            description: "User full name."
+            tests:
+              - not_null
+          - name: email
+            description: "User email address."
+            tests:
+              - not_null
+          - name: modified
+            description: "Last updated timestamp."
+            tests:
+              - not_null
