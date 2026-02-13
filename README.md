@@ -1,4 +1,4 @@
-# Pipedrive Analytics Engineering Assessment
+# Enpal Senior Analytics Engineering Assessment
 
 `dbt` project on `Postgres` that transforms raw Pipedrive extracts into a monthly sales funnel dataset.
 
@@ -15,11 +15,10 @@ Companion documents:
 - [1. Project Overview](#1-project-overview)
 - [2. Data Flow](#2-data-flow)
 - [3. Repository Structure](#3-repository-structure)
-- [4. Local Setup](#4-local-setup)
-- [5. Run dbt](#5-run-dbt)
-- [6. Models](#6-models)
-- [7. Data Quality](#7-data-quality)
-- [8. Troubleshooting](#8-troubleshooting)
+- [4. Run dbt](#4-run-dbt)
+- [5. Models](#5-models)
+- [6. Data Quality](#6-data-quality)
+- [7. Troubleshooting](#7-troubleshooting)
 
 ## 1. Project Overview
 
@@ -51,38 +50,8 @@ Key files and folders:
 - `models/intermediate/`: `silver_*` business logic models
 - `models/reporting/`: final reporting model and contract tests
 
-## 4. Local Setup
 
-### Option A: Bootstrap Postgres with Docker
-
-Start database and load CSVs:
-
-```bash
-docker compose up -d db
-docker compose run --rm data_loader
-```
-
-What this does:
-- `db` starts Postgres on `localhost:5432`
-- `init.sql` creates raw tables in database `postgres`
-- `raw_data/load_data.sh` copies CSV data into raw tables
-
-### Option B: Use Existing Postgres
-
-If you already have a Postgres instance:
-- create the six raw tables from `init.sql`
-- load CSVs from `raw_data/*.csv` into matching table names
-- update `profiles.yml` if connection settings differ
-
-Current local profile defaults:
-- host: `localhost`
-- port: `5432`
-- db: `postgres`
-- user: `admin`
-- password: `admin`
-- schema: `public`
-
-## 5. Run dbt
+## 4. Run dbt
 
 From project root:
 
@@ -113,7 +82,7 @@ dbt docs generate
 dbt docs serve
 ```
 
-## 6. Models
+## 5. Models
 
 ### Sources
 
@@ -157,7 +126,7 @@ Purpose:
 - monthly distinct deal counts by funnel step
 - includes both stage-driven and activity-driven steps (`Step 2.1`, `Step 3.1`)
 
-## 7. Data Quality
+## 6. Data Quality
 
 Tests are defined in:
 - `models/staging/_bronze__sources.yml`
@@ -175,13 +144,9 @@ Final model contract checks include allowed values for:
 - `kpi_name`
 - `funnel_step`
 
-## 8. Troubleshooting
+## 7. Troubleshooting
 
 - `relation does not exist`: verify raw tables are loaded, then run `dbt build`.
-- wrong schema/target: check `profiles.yml` and project profile name in `dbt_project.yml`.
 - failing accepted-values test: inspect source domain drift before changing model contracts.
 - incremental anomalies after logic changes: run `dbt build --full-refresh`.
 
-## License
-
-This repository is intended for assessment/interview evaluation use.
