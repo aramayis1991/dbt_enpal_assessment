@@ -1,0 +1,14 @@
+
+    
+    
+    
+    create table "postgres"."public"."lookup_funnel_step" ("funnel_step" numeric,"stage_id" integer,"activity_type_id" integer)
+  ;
+    -- dbt seed --
+    
+          insert into "postgres"."public"."lookup_funnel_step" ("funnel_step", "stage_id", "activity_type_id") values
+          (%s,%s,%s),(%s,%s,%s),(%s,%s,%s),(%s,%s,%s),(%s,%s,%s),(%s,%s,%s),(%s,%s,%s),(%s,%s,%s),(%s,%s,%s),(%s,%s,%s),(%s,%s,%s)
+      
+
+;
+  

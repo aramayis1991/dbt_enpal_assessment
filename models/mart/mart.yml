@@ -1,0 +1,251 @@
+models:
+
+  - name: dim_deal
+    description: "Dimension table for deals, including creation date, latest lost reason, current owner user, and activity summary."
+    columns:
+      - name: deal_id
+        description: "Unique identifier of the deal."
+        tests:
+          - not_null
+          - unique
+
+      - name: deal_created_at
+        description: "Timestamp when the deal was created."
+
+      - name: latest_lost_reason_id
+        description: "ID of the most recent lost reason for the deal, if any."
+
+      - name: latest_lost_reason
+        description: "Text of the most recent lost reason, joined from dim_lost_reason."
+
+      - name: total_stage
+        description: "Total number of distinct stages the deal has passed through."
+
+      - name: current_stage_id
+        description: "Current stage ID of the deal."
+
+      - name: curent_stage_name
+        description: "Name of the current stage, joined from dim_stage."
+
+      - name: stage_order
+        description: "Funnel step order for the current stage, joined from lookup_funnel."
+
+      - name: current_user_id
+        description: "ID of the current owner user assigned to the deal."
+
+      - name: total_user_change
+        description: "Number of times the assigned user changed for the deal."
+
+      - name: loaded_at
+        description: "Timestamp when the record was loaded into the warehouse."
+        tests:
+          - not_null
+
+      - name: is_stage_skipped
+        description: "Boolean flag indicating if the deal skipped any case stages."
+
+  - name: dim_lost_reason
+    description: "Dimension table for lost reasons in Pipedrive, including load timestamp. Latest lost reason is used."
+    columns:
+      - name: lost_reason_id
+        description: "Unique identifier for the lost reason."
+        tests:
+          - not_null
+          - unique
+
+      - name: lost_reason
+        description: "Text description of the lost reason."
+
+      - name: loaded_at
+        description: "Timestamp when the record was loaded into the warehouse."
+        tests:
+          - not_null
+
+  - name: dim_stage
+    description: "Dimension table for deal stages with load timestamp. Latest stage name is used."
+    columns:
+      - name: stage_id
+        description: "Unique identifier for the stage."
+        tests:
+          - not_null
+          - unique
+
+      - name: stage_name
+        description: "Name of the stage."
+
+      - name: loaded_at
+        description: "Timestamp when the record was loaded into the warehouse."
+        tests:
+          - not_null
+
+  - name: dim_user
+    description: "Dimension table for the latest user attributes, including cleaned names, first/last/suffix, and load timestamp."
+    columns:
+      - name: user_id
+        description: "Unique identifier for the user."
+        tests:
+          - not_null
+          - unique
+
+      - name: full_user_name
+        description: "Original full user name from staging."
+
+      - name: user_name
+        description: "Cleaned user name, with prefixes removed."
+
+      - name: email
+        description: "User email address."
+
+      - name: modified_at
+        description: "Timestamp of the last modification in the source system."
+
+      - name: loaded_at
+        description: "Timestamp when the record was loaded into the warehouse."
+        tests:
+          - not_null
+
+      - name: user_first_name
+        description: "First name extracted from the cleaned user name."
+
+      - name: user_last_name
+        description: "Last name extracted from the cleaned user name."
+
+      - name: user_suffix
+        description: "Suffix (e.g., JR, SR) extracted from the cleaned user name, uppercased."
+
+  - name: fact_activity
+    description: "Fact table of activities for deals, joined with activity types and prepared for incremental loads."
+    columns:
+      - name: activity_id
+        description: "Unique identifier of the activity. Serves as the incremental unique key."
+        tests:
+          - not_null
+          - unique
+
+      - name: deal_id
+        description: "Identifier of the deal this activity belongs to."
+        tests:
+          - not_null
+
+      - name: activity_type_id
+        description: "Identifier of the activity type (from activity type lookup)."
+        tests:
+          - not_null
+
+      - name: activity_type
+        description: "Original activity type text from staging."
+
+      - name: activity_name
+        description: "Human-readable name of the activity type from the lookup."
+
+      - name: assigned_to_user
+        description: "Identifier of the user assigned to this activity."
+
+      - name: due_to
+        description: "Due date/time of the activity."
+
+      - name: is_done
+        description: "Boolean indicating whether the activity is completed."
+
+      - name: loaded_at
+        description: "Timestamp when this record was loaded into the warehouse."
+        tests:
+          - not_null
+
+  - name: fact_deal_owner
+    description: "History table tracking deal ownership changes (SCD) with validity periods per user."
+    columns:
+      - name: deal_user_id
+        description: "Surrogate unique identifier for each deal-user ownership period, created by hashing deal_id, user_id, and valid_from."
+        tests:
+          - not_null
+          - unique
+
+      - name: deal_id
+        description: "Unique identifier of the deal."
+        tests:
+          - not_null
+
+      - name: user_id
+        description: "Identifier of the user who owned the deal during the validity period."
+        tests:
+          - not_null
+
+      - name: valid_from
+        description: "Start timestamp of the ownership period."
+        tests:
+          - not_null
+
+      - name: valid_to
+        description: "End timestamp of the ownership period (one second before the next change)."
+
+      - name: deal_user_order
+        description: "Sequential order of ownership records per deal, ordered by valid_from."
+        tests:
+          - not_null
+
+      - name: is_current
+        description: "Boolean flag indicating whether this is the current owner of the deal."
+
+      - name: loaded_at
+        description: "Timestamp when the record was loaded into the warehouse."
+        tests:
+          - not_null
+
+  - name: fact_deal_stage
+    description: >
+      Incremental fact table tracking deal stage changes from Pipedrive.
+      Each row represents a deal moving into a stage at a specific time.
+
+    columns:
+      - name: deal_change_id
+        description: >
+          Unique identifier for a deal stage change event.
+          Generated as an MD5 hash of deal_id, change_time, and stage_id.
+        tests:
+          - not_null
+          - unique
+
+      - name: deal_id
+        description: Identifier of the deal.
+        tests:
+          - not_null
+
+      - name: stage_id
+        description: Identifier of the stage the deal moved into.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_stage')
+              field: stage_id
+
+      - name: stage_name
+        description: Human-readable name of the stage from dim_stage.
+
+      - name: change_time
+        description: Timestamp when the stage change occurred.
+        tests:
+          - not_null
+
+      - name: loaded_at
+        description: Timestamp when the record was loaded into the mart.
+  
+  - name: lookup_funnel
+    description: "Lookup table mapping funnel steps to stage IDs and activity type IDs, with validity dates."
+    columns:
+      - name: funnel_step
+        description: "Step in the sales funnel"
+        tests:
+          - not_null
+      - name: stage_id
+        description: "ID of the deal stage associated with this funnel step"
+      - name: activity_type_id
+        description: "ID of the activity type associated with this funnel step"
+      - name: valid_from
+        description: "Start date of the validity period for this mapping"
+        tests:
+          - not_null
+      - name: valid_to
+        description: "End date of the validity period for this mapping"
+        tests:
+          - not_null

@@ -1,0 +1,80 @@
+models:
+  - name: rep_sales_funnel_daily_detail
+    description: "Daily sales funnel events combining deal stages and selected activities, with a unique ID for each deal-funnel event."
+    columns:
+      - name: deal_funnel_daily_id
+        description: "Unique identifier for each deal and funnel step event, created by hashing deal_id, funnel_step, and event date."
+        tests:
+          - not_null
+          - unique
+      - name: deal_id
+        description: "Unique identifier of the deal"
+        tests:
+          - not_null
+      - name: event_source
+        description: "Source of the event: either 'stage' (deal stage change) or 'activity' (selected activities)"
+        tests:
+          - not_null
+      - name: report_date
+        description: "Date of the event, truncated to day"
+        tests:
+          - not_null
+      - name: event_name
+        description: "Name of the funnel event. For activities, appends '(Not Done)' if the activity is not completed"
+        tests:
+          - not_null
+      - name: funnel_step
+        description: "Corresponding step in the sales funnel from the lookup table"
+      - name: event_order
+        description: "Sequential order of events per deal, ordered by event timestamp"
+        tests:
+          - not_null
+
+  - name: rep_sales_funnel_monthly_detail
+    description: "Monthly sales funnel events aggregated from daily details, with a unique ID for each deal-funnel-month combination."
+    columns:
+      - name: deal_funnel_monthly_id
+        description: "Unique identifier for each deal-funnel-month combination, created by hashing deal_id, funnel_step, and report_month."
+        tests:
+          - not_null
+          - unique
+      - name: report_month
+        description: "Month of the event in YYYY-MM format"
+        tests:
+          - not_null
+      - name: deal_id
+        description: "Unique identifier of the deal"
+        tests:
+          - not_null
+      - name: event_source
+        description: "Source of the event: either 'stage' (deal stage) or 'activity' (selected activities)"
+        tests:
+          - not_null
+      - name: funnel_step
+        description: "Corresponding step in the sales funnel from the lookup table"
+      - name: event_name
+        description: "Name of the event. For activities, '(Not Done)' is appended if the activity is incomplete"
+      - name: event_count
+        description: "Number of daily events for the deal in this funnel step for the month"
+        tests:
+          - not_null
+
+  - name: rep_sales_funnel_monthly
+    description: "Monthly sales funnel report aggregated by funnel step KPI "
+    columns:
+      - name: month
+        description: "The month of the funnel event, formatted as YYYY-MM"
+        tests:
+          - not_null
+      - name: kpi_name
+        description: "Name of the funnel event name in the sales funnel"
+        tests:
+          - not_null
+      - name: funnel_step
+        description: "Step in the sales funnel"
+      - name: deals_count
+        tests:
+          - not_null
+        description: "Number of distinct deals in this funnel step and month, if a deal has same funnel event actioned multiple times within the same month, it is still counted once"
+        tests:
+          - not_null

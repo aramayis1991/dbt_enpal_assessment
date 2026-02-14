@@ -34,3 +34,11 @@ models:
     # Config indicated by + and applies to all files under models/example/
     +schema: pipedrive_analytics
     +materialized: table
+
+seeds:
+  enpal_assessment_project:
+    lookup_funnel_step:
+      +column_types:
+        funnel_step: numeric
+        stage_id: integer
+        activity_type_id: integer

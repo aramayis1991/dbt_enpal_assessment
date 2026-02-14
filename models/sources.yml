@@ -6,3 +6,12 @@ sources:
     schema: public
     tables:
       - name: activity
+        description: "Stores all activity records"
+      - name: activity_types
+        description: "Stores all activity type records"
+      - name: deal_changes
+        description: "Stores all deal changes records"        
+      - name: fields
+        description: "Stores all fields records"
+      - name: users
+        description: "Stores all user records"

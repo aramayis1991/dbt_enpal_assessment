@@ -1,0 +1,130 @@
+version: 2
+
+models:
+  - name: stg_activity_type
+    description: "Staging view for activity types, cleaning names, types, and active flags."
+    columns:
+      - name: activity_type_id
+        description: "Unique identifier of the activity type, cast to integer."
+        tests:
+          - not_null
+          - unique
+
+      - name: activity_name_raw
+        description: "Original activity name from source."
+
+      - name: activity_name
+        description: "Cleaned and initcapped activity name."
+
+      - name: is_active
+        description: "Boolean flag indicating if the activity type is active (true) or not (false)."
+
+      - name: activity_type_raw
+        description: "Original activity type from source."
+
+      - name: activity_type
+        description: "Cleaned and lowercased activity type for consistent joins and filtering."
+        
+  - name: stg_activity
+    description: "Staging view for activities, casting IDs and timestamps, cleaning activity type, and removing duplicates."
+    columns:
+      - name: activity_id
+        description: "Unique identifier of the activity, cast to integer."
+        tests:
+          - not_null
+          - unique
+
+      - name: activity_type_raw
+        description: "Original activity type from source."
+
+      - name: assigned_to_user
+        description: "User ID assigned to the activity, cast to integer."
+
+      - name: deal_id
+        description: "Deal ID associated with the activity, cast to integer."
+        tests:
+          - not_null
+
+      - name: is_done
+        description: "Boolean flag indicating whether the activity is completed."
+
+      - name: due_to
+        description: "Due date/time of the activity."
+
+      - name: activity_type
+        description: "Cleaned and lowercased activity type for easier joining/filtering."
+
+  - name: stg_deal_change
+    description: "Staging view for deal changes, casting IDs and timestamps, cleaning field keys, and removing duplicates."
+    columns:
+      - name: deal_id
+        description: "Unique identifier of the deal, cast to integer."
+        tests:
+          - not_null
+
+      - name: change_time
+        description: "Timestamp when the change occurred."
+        tests:
+          - not_null
+
+      - name: changed_field_key_raw
+        description: "Original field key from source."
+
+      - name: new_value
+        description: "New value for the changed field."
+
+      - name: changed_field_key
+        description: "Cleaned and lowercased field key for easier joining/filtering."
+
+  - name: stg_lost_reason
+    description: "Staging view for lost reasons, extracting lost_reason_id and cleaned lost_reason from JSONB field options."
+    columns:
+      - name: lost_reason_id
+        description: "Unique identifier of the lost reason, extracted from JSON."
+        tests:
+          - not_null
+          - unique
+
+      - name: lost_reason_raw
+        description: "Original lost reason label from JSON."
+
+      - name: lost_reason
+        description: "Cleaned and formatted lost reason, trimmed and initcapped."
+
+  - name: stg_stage
+    description: "Staging view for deal stages, extracting stage_id and cleaned stage_name from JSONB field options."
+    columns:
+      - name: stage_id
+        description: "Unique identifier of the stage, extracted from JSON."
+        tests:
+          - not_null
+          - unique
+
+      - name: stage_name_raw
+        description: "Original stage name from JSON."
+
+      - name: stage_name
+        description: "Cleaned and formatted stage name, trimmed and initcapped."
+
+  - name: stg_user
+    description: "Staging view for users with cleaned names and emails, and row number for latest record per user."
+    columns:
+      - name: user_id
+        description: "Unique identifier of the user, cast to integer."
+        tests:
+          - not_null
+          - unique
+
+      - name: modified_at
+        description: "Timestamp of last modification in the source table."
+        tests:
+          - not_null
+
+      - name: user_name
+        description: "Cleaned and lowercased user name."
+
+      - name: email
+        description: "Cleaned and lowercased email address."
+
+      - name: user_id_rn
+        description: "Row number partitioned by user_id, ordered by modified_at descending, to identify the latest record."
