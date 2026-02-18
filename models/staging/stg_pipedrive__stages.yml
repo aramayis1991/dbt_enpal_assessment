@@ -1,0 +1,9 @@
+models:
+  - name: stg_pipedrive__stages
+    description: Defines the ordered sales pipeline stages that represent the progression of deals through the funnel.
+    columns:
+      - name: stage_id
+        description: The unique ID for each pipeline stage.
+        data_tests:
+          - not_null
+          - unique

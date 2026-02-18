@@ -1,0 +1,9 @@
+models:
+  - name: stg_pipedrive__activity_types
+    description: Defines the catalog of possible activities.
+    columns:
+      - name: activity_type_id
+        description: The unique ID for each activity type.
+        data_tests:
+          - not_null
+          - unique

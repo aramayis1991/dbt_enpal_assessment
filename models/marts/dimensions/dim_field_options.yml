@@ -1,0 +1,29 @@
+models:
+  - name: dim_field_options
+    description: Contains metadata for Pipedrive fields and their selectable options.
+    columns:
+      - name: field_id
+        description: Unique numeric identifier of the field in Pipedrive.
+        data_tests:
+          - not_null
+
+      - name: field_key
+        description: Technical key of the field used in the source system.
+        data_tests:
+          - not_null
+
+      - name: field_name
+        description: Human-readable name of the field.
+        data_tests:
+          - not_null
+
+      - name: option_id
+        description: Numeric identifier of the selectable option for enum-type fields.
+
+      - name: option_label
+        description: Human-readable label of the selectable option.
+
+      - name: field_type
+        description: Type of the field (e.g., enum, free_form).
+        data_tests:
+          - not_null

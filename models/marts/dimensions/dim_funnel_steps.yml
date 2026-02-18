@@ -1,0 +1,18 @@
+models:
+  - name: dim_funnel_steps
+    description: Contains reporting steps structured by main stages and custom activity-based sub-stages.
+    columns:
+      - name: funnel_step
+        description: A numeric unique identifier for each funnel step, used to ensure correct sorting in reports
+        data_tests:
+          - not_null
+          - unique
+      - name: kpi_name
+        description: A text label for the funnel step that includes the step ID and a description of the related stage or activity.
+        data_tests:
+          - not_null
+          - unique
+      - name: source_type
+        description: Indicates whether the step is based on a stage or an activity.
+        data_tests:
+          - not_null

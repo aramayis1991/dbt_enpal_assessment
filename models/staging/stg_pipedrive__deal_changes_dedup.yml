@@ -1,0 +1,22 @@
+models:
+  - name: stg_pipedrive__deal_changes_dedup
+    description: Captures the full audit history of deal updates. Deduplicated.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - deal_id
+            - changed_field_key
+            - new_value
+            - change_time
+    columns:
+      - name: deal_id
+        description: The unique ID for each deal.
+        data_tests:
+          - not_null
+      - name: changed_field_key
+        description: filed ID of changed field
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('stg_pipedrive__fields')
+              field: field_key

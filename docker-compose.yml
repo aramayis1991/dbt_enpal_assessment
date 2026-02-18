@@ -24,3 +24,18 @@ services:
       PGPASSWORD: admin
     links:
       - db
+
+  dbt:
+    build:
+      context: .
+      dockerfile: Dockerfile.dbt
+    depends_on:
+      - db
+    environment:
+      DBT_PROFILES_DIR: /project
+    volumes:
+      - .:/project
+    working_dir: /project
+    entrypoint: [ "bash", "-lc", "sleep infinity" ]
+    ports:
+      - "8080:8080"

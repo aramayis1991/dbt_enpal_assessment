@@ -1,0 +1,34 @@
+models:
+  - name: rep_sales_funnel_monthly_v1
+    description: Monthly aggregated deal counts by funnel step. Activity-based steps are calculated independently of stage changes.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - month
+            - funnel_step
+    columns:
+      - name: month
+        description: First day of the month representing the reporting period.
+        data_tests:
+          - not_null
+
+      - name: kpi_name
+        description: Funnel step label including the step ID and a description of the related stage or activity.
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_funnel_steps')
+              field: kpi_name
+
+      - name: funnel_step
+        description: Numeric funnel step identifier used for correct ordering in reports.
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_funnel_steps')
+              field: funnel_step
+
+      - name: deals_count
+        description: Number of deals recorded for the given month and funnel step.
+        data_tests:
+          - not_null

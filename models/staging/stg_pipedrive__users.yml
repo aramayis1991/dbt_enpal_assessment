@@ -1,0 +1,15 @@
+models:
+  - name: stg_pipedrive__users
+    description: CRM users from source system.
+    columns:
+      - name: user_id
+        description: The unique ID for each user.
+        data_tests:
+          - not_null
+          - unique
+      - name: email
+        description: User's email address.
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: "like '%@%'"

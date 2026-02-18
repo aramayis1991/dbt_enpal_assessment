@@ -1,0 +1,9 @@
+models:
+  - name: stg_pipedrive__fields
+    description: Contains metadata for custom and system fields.
+    columns:
+      - name: field_id
+        description: The unique ID for each field.
+        data_tests:
+          - not_null
+          - unique

@@ -6,3 +6,14 @@ sources:
     schema: public
     tables:
       - name: activity
+        description: Stores all sales-related actions (calls, meetings, etc) performed on deals.
+      - name: activity_types
+        description: Defines the catalog of possible activities.
+      - name: deal_changes
+        description: Captures the full audit history of deal updates.
+      - name: fields
+        description: Contains metadata for custom and system fields.
+      - name: stages
+        description: Defines the ordered sales pipeline stages that represent the progression of deals through the funnel.
+      - name: users
+        description: Stores information about CRM users.
