@@ -1,0 +1,12 @@
+version: 2
+
+sources:
+  - name: pipedrive
+    schema: public   # change if your raw schema differs
+    tables:
+      - name: deal_changes
+      - name: stages
+      - name: activity
+      - name: activity_types
+      - name: fields
+      - name: users

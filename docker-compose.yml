@@ -7,6 +7,8 @@ services:
       POSTGRES_DB: postgres
       POSTGRES_USER: admin
       POSTGRES_PASSWORD: admin
+      TZ: Asia/Kolkata
+      PGTZ: Asia/Kolkata
     volumes:
       - ./init.sql:/docker-entrypoint-initdb.d/init.sql
       - ./raw_data:/raw_data  # Mount raw_data folder to access CSV files
