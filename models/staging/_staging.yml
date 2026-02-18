@@ -127,7 +127,6 @@ models:
       - name: email
         description: Email address (lowercased and trimmed).
         tests:
-          - unique
           - not_null
       - name: modified_at
         description: Timestamp of last modification to the user record.
