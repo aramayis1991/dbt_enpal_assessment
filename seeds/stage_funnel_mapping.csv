@@ -1,0 +1,12 @@
+stage_id,funnel_step_num,funnel_step,kpi_name,step_order
+1,1,Step 1: Lead Generation,Sales Funnel,10
+2,2,Step 2: Qualified Lead,Sales Funnel,20
+,2.1,Step 2.1: Sales Call 1,Sales Funnel,30
+3,3,Step 3: Needs Assessment,Sales Funnel,40
+,3.1,Step 3.1: Sales Call 2,Sales Funnel,50
+4,4,Step 4: Proposal/Quote Preparation,Sales Funnel,60
+5,5,Step 5: Negotiation,Sales Funnel,70
+6,6,Step 6: Closing,Sales Funnel,80
+7,7,Step 7: Implementation/Onboarding,Sales Funnel,90
+8,8,Step 8: Follow-up/Customer Success,Sales Funnel,100
+9,9,Step 9: Renewal/Expansion,Sales Funnel,110
