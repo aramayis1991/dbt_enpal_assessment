@@ -1,0 +1,164 @@
+version: 2
+
+models:
+  - name: stg_pipedrive__deal_changes
+    description: >
+      Cleaned event log of deal field changes. 
+      One row per field mutation.
+      This is the primary source table — there is no deals table in the source,
+      so all deal state is reconstructed from these events.
+    columns:
+      - name: deal_id
+        description: Identifier of the deal that was changed.
+        tests:
+          - not_null
+      - name: changed_at
+        description: Timestamp when the field change occurred.
+        tests:
+          - not_null
+      - name: field_key
+        description: >
+          The field that was changed. Known values: add_time (deal creation),
+          stage_id (funnel stage transition), user_id (owner assignment),
+          lost_reason (deal marked as lost).
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['add_time', 'user_id', 'stage_id', 'lost_reason']
+      - name: field_new_value
+        description: >
+          The new value of the field after the change. Always a string —
+          cast to appropriate type in downstream models (e.g. stage_id::int).
+
+  - name: stg_pipedrive__stages
+    description: Lookup table of Pipedrive pipeline stages.
+    columns:
+      - name: stage_id
+        description: Primary key. Integer identifier of the stage.
+        tests:
+          - unique
+          - not_null
+      - name: stage_name
+        description: Human-readable stage name (for example, "Lead Generation", "Closing").
+        tests:
+          - not_null
+
+  - name: stg_pipedrive__activity
+    description: >
+      Cleaned sales activities linked to deals.
+      Note. 4,564 records reference deal_ids absent from deal_changes (orphaned).
+      These are excluded in downstream models via inner join. severity: warn test added.
+    columns:
+      - name: activity_id
+        description: Part of composite PK (activity_id, deal_id) - not unique alone.
+        tests:
+          - not_null
+      - name: activity_type
+        description: >
+          Activity type key matching activity_types.type_key.
+          Known values - meeting (Sales Call 1), sc_2 (Sales Call 2),
+          follow_up (Follow Up Call), after_close_call (After Close Call).
+        tests:
+          - not_null
+      - name: user_id
+        description: ID of the sales agent assigned to this activity.
+        tests:
+          - not_null
+      - name: deal_id
+        description: Deal this activity is associated with.
+        tests:
+          - not_null
+          - relationships:
+              to: source('pipedrive', 'deal_changes')
+              field: deal_id
+              severity: warn  # 4,564 orphaned records known from exploratory analysis
+      - name: is_done
+        description: >
+          Whether the activity was completed. Only completed activities (true)
+          count as funnel entry in int_funnel_entries.
+        tests:
+          - not_null
+      - name: due_at
+        description: Scheduled datetime for the activity. Used as funnel entry timestamp.
+        tests:
+          - not_null
+
+  - name: stg_pipedrive__activity_types
+    description: >
+      Lookup table for activity type definitions. Intentionally includes deactivated
+      types (active=No) to preserve join-ability with historical activity records.
+      Filtering by active status is a downstream business decision.
+    columns:
+      - name: activity_type_id
+        description: Primary key.
+        tests:
+          - unique
+          - not_null
+      - name: activity_type_name
+        description: >
+          Human-readable name (for example, "Sales Call 1", "Sales Call 2").
+          Used in int_funnel_entries to identify funnel sub-steps.
+        tests:
+          - not_null
+      - name: is_active
+        description: Whether this activity type is currently active in Pipedrive.
+        tests:
+          - not_null
+      - name: type_key
+        description: >
+          Internal type key used in activity.activity_type for joining.
+          Values - meeting, sc_2, follow_up, after_close_call.
+        tests:
+          - not_null
+          - unique
+
+  - name: stg_pipedrive__users
+    description: Pipedrive users - sales agents, not clients.
+    columns:
+      - name: user_id
+        description: Primary key.
+        tests:
+          - unique
+          - not_null
+      - name: user_name
+        description: Full name of the sales agent.
+        tests:
+          - not_null
+      - name: email
+        description: Email address (lowercased and trimmed).
+        tests:
+          - unique
+          - not_null
+      - name: modified_at
+        description: Timestamp of last modification to the user record.
+        tests:
+          - not_null
+
+  - name: stg_pipedrive__fields
+    description: >
+      Pipedrive field metadata. For categorical fields (stage_id, lost_reason),
+      field_value_options contains valid {id, label} pairs as JSONB array.
+      For free-form fields (add_time, user_id), field_value_options is null.
+    columns:
+      - name: field_id
+        description: Primary key.
+        tests:
+          - unique
+          - not_null
+      - name: field_key
+        description: >
+          Internal key used in deal_changes.field_key.
+          Known values: add_time, user_id, stage_id, lost_reason.
+        tests:
+          - not_null
+          - unique
+      - name: field_name
+        description: Human-readable field name (like "Stage", "Lost reason").
+        tests:
+          - not_null
+      - name: field_value_options
+        description: >
+          JSONB array of valid options for categorical fields.
+          Format: [{"id": "1", "label": "Lead Generation"}, ...].
+          Null for free-form fields (add_time, user_id).
+          Unpivoted into rows in int_field_value_options for downstream use.

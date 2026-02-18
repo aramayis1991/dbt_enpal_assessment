@@ -1,0 +1,86 @@
+version: 2
+
+sources:
+  - name: pipedrive
+    description: Raw Pipedrive CRM data loaded from CSV exports into PostgreSQL.
+    schema: public
+    tables:
+      - name: deal_changes
+        description: >
+          Append-only event log of every field change on every deal.
+          Each row represents one field mutation.
+          Primary source for reconstructing deal history and funnel progression.
+        columns:
+          - name: deal_id
+            description: Identifier of the deal that was changed.
+          - name: change_time
+            description: Timestamp when the change occurred.
+          - name: changed_field_key
+            description: The field that was changed (stage_id, user_id, add_time, lost_reason).
+          - name: new_value
+            description: The new value of the field after the change.
+
+      - name: stages
+        description: Lookup table for Pipedrive funnel stages.
+        columns:
+          - name: stage_id
+            tests:
+              - unique
+              - not_null
+          - name: stage_name
+
+      - name: activity
+        description: >
+          Sales activities linked to deals.
+          Used to track Sales Call 1 and Sales Call 2 funnel sub-steps.
+          Note. 4,564 activity records reference deal_ids absent from deal_changes
+          and are excluded from funnel reporting via inner join.
+        columns:
+          - name: activity_id
+          - name: type
+          - name: assigned_to_user
+          - name: deal_id
+          - name: done
+          - name: due_to
+
+      - name: activity_types
+        description: >
+          Dictionary table defining activity type names and categories.
+          Note. "Follow Up Call" (type=follow_up) has active=No but still appears
+          in activity historical records — expected CRM behaviour.
+        columns:
+          - name: id
+            tests:
+              - unique
+              - not_null
+          - name: name
+          - name: active
+          - name: type
+
+      - name: users
+        description: Pipedrive users (sales agents, not clients).
+        columns:
+          - name: id
+            tests:
+              - unique
+              - not_null
+          - name: name
+          - name: email
+          - name: modified
+
+      - name: fields
+        description: >
+          Metadata for deal fields.
+          For categorical fields (stage_id, lost_reason) field_value_options
+          contains a JSONB array of valid {id, label} pairs.
+          For free-form fields (add_time, user_id) field_value_options is null.
+        columns:
+          - name: id
+            tests:
+              - unique
+              - not_null
+          - name: field_key
+            tests:
+              - not_null
+          - name: name
+          - name: field_value_options

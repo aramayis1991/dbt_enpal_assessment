@@ -1,0 +1,31 @@
+version: 2
+
+models:
+  - name: rep_sales_funnel_monthly
+    description: >
+      Monthly sales funnel report showing how many unique deals entered each
+      funnel step per calendar month.
+      Step labels resolved dynamically from Pipedrive field metadata.
+    meta:
+      grain: "one row per (month, funnel_step)"
+    columns:
+      - name: month
+        description: First day of the calendar month (date).
+        tests:
+          - not_null
+      - name: kpi_name
+        description: Human-readable funnel step name (for example, "Lead Generation").
+        tests:
+          - not_null
+      - name: funnel_step
+        description: >
+          Funnel step identifier. Numeric string preserving sub-step notation
+          ('2.1' for Sales Call 1, '3.1' for Sales Call 2).
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['1','2','2.1','3','3.1','4','5','6','7','8','9']
+      - name: deals_count
+        description: Number of unique deals that entered this funnel step in this month.
+        tests:
+          - not_null
