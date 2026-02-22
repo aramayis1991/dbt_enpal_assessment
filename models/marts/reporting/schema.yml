@@ -1,0 +1,7 @@
+version: 2
+
+models:
+  - name: rep_sales_funnel_monthly
+    description: Monthly funnel KPI counts
+  - name: rep_sales_funnel_monthly_with_lost_reason_label
+    description: Monthly funnel KPIs with lost reason enrichment
