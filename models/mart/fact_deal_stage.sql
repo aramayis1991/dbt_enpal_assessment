@@ -11,7 +11,7 @@ with source_data as (
         (sdc.new_value)::integer as stage_id,
         sdc.deal_id,
         sdc.change_time,
-        ds.stage_name,
+        ds.stage_name,                              --With increment load this will not update to the latest stage_name. Solution, full refresh.
         current_timestamp as loaded_at        
     from {{ ref('stg_deal_change') }} as sdc
     left join {{ ref('dim_stage') }} as ds

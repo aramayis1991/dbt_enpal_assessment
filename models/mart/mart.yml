@@ -114,7 +114,7 @@ models:
         description: "Suffix (e.g., JR, SR) extracted from the cleaned user name, uppercased."
 
   - name: fact_activity
-    description: "Fact table of activities for deals, joined with activity types and prepared for incremental loads."
+    description: "Fact table of activities for deals, joined with activity types."
     columns:
       - name: activity_id
         description: "Unique identifier of the activity. Serves as the incremental unique key."

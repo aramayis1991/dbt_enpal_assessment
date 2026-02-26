@@ -1,0 +1,14 @@
+# dbt build artifacts
+target/
+
+# dbt logs
+logs/
+
+# dbt packages
+dbt_packages/
+
+# local profiles (usually contains credentials)
+profiles.yml
+
+# OS files
+.DS_Store

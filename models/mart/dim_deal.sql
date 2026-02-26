@@ -8,7 +8,7 @@
 with deal as (
     select
         deal_id,
-        min(new_value) as deal_created_at
+        min(new_value)::timestamp as deal_created_at
     from {{ ref('stg_deal_change') }}
     where changed_field_key = 'add_time'
     group by deal_id
@@ -83,15 +83,16 @@ select
     base.total_stage,
     base.current_stage_id,
     dm.stage_name as curent_stage_name,
-    lf.funnel_step as stage_order,
+    lf.funnel_step as stage_order,                      -- Update field name to 'current_stage_order'
     base.current_user_id,
     base.total_user_change,
     current_timestamp::timestamp as loaded_at,
-    coalesce(base.total_stage < lf.funnel_step, false)
+    coalesce(base.total_stage < lf.funnel_step, false)  -- Update Does not support Deals with reverse stage change, compare to MAX stage funnel step reached (less than)
         as is_stage_skipped
 from base
 left outer join {{ ref('dim_stage') }} as dm
     on base.current_stage_id = dm.stage_id
+
 left outer join {{ ref('lookup_funnel') }} as lf
     on base.current_stage_id = lf.stage_id
 
