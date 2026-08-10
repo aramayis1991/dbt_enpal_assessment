@@ -1,0 +1,55 @@
+version: 2
+
+models:
+  - name: stg_wilken__utlnachricht
+    description: UTILMD message envelope, one row per message.
+    columns:
+      - name: utl_id
+        description: Message id. Primary key.
+        tests: [unique, not_null]
+
+  - name: stg_wilken__utlvorgang
+    description: >
+      Process inside a message, one row per utlv_id. utlv_type holds the message
+      type; 11xxx and 55xxx are equivalent.
+    columns:
+      - name: utlv_id
+        description: Process id. Primary key and the grain of every satellite.
+        tests: [unique, not_null]
+      - name: utl_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_wilken__utlnachricht')
+                field: utl_id
+
+  - name: stg_wilken__utlvzaehlpunkt
+    description: Metering points of a process. Several rows per utlv_id.
+    columns:
+      - name: utzp_id
+        tests: [not_null]
+      - name: utzp_melo
+        description: Messlokation, 33 characters starting with 'DE'. NULL when the code is not a melo.
+      - name: utzp_malo
+        description: Marktlokation, 11 digits. NULL when the code is not a malo.
+
+  - name: stg_wilken__utlvmalodaten
+    description: Malo detail of a process. Several rows per utlv_id.
+    columns:
+      - name: utmad_id
+        tests: [unique, not_null]
+      - name: utmad_utdeldir_edicode_label
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['entnahme', 'einspeisung']
+              config:
+                where: utmad_utdeldir_edicode_label is not null
+
+  - name: stg_wilken__utlvzaehlwerk
+    description: >
+      Meter registers of a process. Several rows per utlv_id. Not used
+      downstream yet.
+    columns:
+      - name: utzw_id
+        tests: [unique, not_null]

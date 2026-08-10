@@ -1,0 +1,29 @@
+version: 2
+
+models:
+  - name: int_wilken__hlp_zaehlpunkt
+    description: >
+      Metering points of a process collapsed into arrays, one row per utlv_id.
+    columns:
+      - name: utlv_id
+        tests: [unique, not_null]
+
+  - name: int_wilken__hlp_malodaten
+    description: >
+      Malo detail of a process collapsed into an array of structs, one row per
+      utlv_id.
+    columns:
+      - name: utlv_id
+        tests: [unique, not_null]
+
+  - name: int_wilken__sat_mn_55043
+    description: >
+      Satellite for message type 55043 / 11043. One row per process.
+    columns:
+      - name: utlv_id
+        description: Process id. The grain of this model - keep it that way.
+        tests: [unique, not_null]
+      - name: melo_list
+        description: Every melo reported by the process, deduplicated.
+      - name: malo_list
+        description: Every malo reported by the process, deduplicated.

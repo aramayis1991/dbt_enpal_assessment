@@ -1,0 +1,24 @@
+version: 2
+
+models:
+  - name: int_wilken__hlp_zaehlwerk
+    description: Meter registers of a process collapsed into one row per utlv_id.
+    columns:
+      - name: utlv_id
+        tests: [unique, not_null]
+
+  - name: int_wilken__sat_hlp_master_melo
+    description: The one melo a 55043 process is about, with the rule that produced it.
+    columns:
+      - name: utlv_id
+        tests: [unique, not_null]
+      - name: melo_resolution
+        tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - master_flag
+                  - multiple_masters_lowest_code
+                  - single_melo_without_flag
+                  - no_melo_reported
+                  - ambiguous
