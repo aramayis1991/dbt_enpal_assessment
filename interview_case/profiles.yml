@@ -1,7 +1,0 @@
-metrify_case:
-  target: dev
-  outputs:
-    dev:
-      type: duckdb
-      path: metrify_case.duckdb
-      threads: 4
